@@ -563,6 +563,10 @@ class PaymentController extends Controller
                     "event" => "Payment Successful"
                 ]
             );
+
+            Log::info('Interakt Payment Successful Event Created', [
+                'event_track' => $eventTrack,
+            ]);
         } catch (\Exception $e) {
             Log::error('Interakt Tracking Failed', [
                 'message' => $e->getMessage()
