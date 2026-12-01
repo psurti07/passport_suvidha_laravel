@@ -68,7 +68,11 @@ class ApplicationProgressController extends Controller
             'appointment_scheduled',
             'appointment_rescheduled1',
             'appointment_rescheduled2',
-            'appointment_rescheduled3'
+            'appointment_rescheduled3',
+            'regional_appointment_scheduled',
+            'regional_appointment_rescheduled1',
+            'regional_appointment_rescheduled2',
+            'regional_appointment_rescheduled3'
         ])) {
             $rules['file'] = 'required|file|mimes:pdf,jpg,jpeg,png|max:5120';
         }
@@ -77,7 +81,11 @@ class ApplicationProgressController extends Controller
             'appointment_scheduled',
             'appointment_rescheduled1',
             'appointment_rescheduled2',
-            'appointment_rescheduled3'
+            'appointment_rescheduled3',
+            'regional_appointment_scheduled',
+            'regional_appointment_rescheduled1',
+            'regional_appointment_rescheduled2',
+            'regional_appointment_rescheduled3'
         ])) {
             $rules['appointment_date'] = 'required|date';
             $rules['appointment_time'] = 'required';
@@ -118,7 +126,11 @@ class ApplicationProgressController extends Controller
                 'appointment_scheduled',
                 'appointment_rescheduled1',
                 'appointment_rescheduled2',
-                'appointment_rescheduled3'
+                'appointment_rescheduled3',
+                'regional_appointment_scheduled',
+                'regional_appointment_rescheduled1',
+                'regional_appointment_rescheduled2',
+                'regional_appointment_rescheduled3'
             ])) {
 
                 $appointmentLetter = AppointmentLetter::create([
@@ -147,6 +159,8 @@ class ApplicationProgressController extends Controller
                 'details_verification' => 'details-verification-sms',
                 'appointment_scheduled' => 'appointment-scheduled-sms',
                 'appointment_rescheduled1', 'appointment_rescheduled2', 'appointment_rescheduled3' => 'appointment-rescheduled-sms',
+                'regional_appointment_scheduled' => 'regional-appointment-scheduled-sms',
+                'regional_appointment_rescheduled1', 'regional_appointment_rescheduled2', 'regional_appointment_rescheduled3' => 'regional-appointment-rescheduled-sms',
                 // 'pov_success' => 'pov-success-sms',
                 // 'pov_failed' => 'pov-failed-sms',
                 'pov_insufficient_documents' => 'pov-insufficient-documents-sms',
@@ -313,7 +327,11 @@ class ApplicationProgressController extends Controller
             'appointment_scheduled',
             'appointment_rescheduled1',
             'appointment_rescheduled2',
-            'appointment_rescheduled3'
+            'appointment_rescheduled3',
+            'regional_appointment_scheduled',
+            'regional_appointment_rescheduled1',
+            'regional_appointment_rescheduled2',
+            'regional_appointment_rescheduled3'
         ])) {
             $rules['file'] = 'nullable|file|mimes:pdf,jpg,jpeg,png|max:5120';
         }
@@ -322,7 +340,11 @@ class ApplicationProgressController extends Controller
             'appointment_scheduled',
             'appointment_rescheduled1',
             'appointment_rescheduled2',
-            'appointment_rescheduled3'
+            'appointment_rescheduled3',
+            'regional_appointment_scheduled',
+            'regional_appointment_rescheduled1',
+            'regional_appointment_rescheduled2',
+            'regional_appointment_rescheduled3'
         ])) {
             $rules['appointment_date'] = 'nullable|date';
             $rules['appointment_time'] = 'nullable';
@@ -363,7 +385,11 @@ class ApplicationProgressController extends Controller
                 'appointment_scheduled',
                 'appointment_rescheduled1',
                 'appointment_rescheduled2',
-                'appointment_rescheduled3'
+                'appointment_rescheduled3',
+                'regional_appointment_scheduled',
+                'regional_appointment_rescheduled1',
+                'regional_appointment_rescheduled2',
+                'regional_appointment_rescheduled3'
             ])) {
 
                 $appointmentLetter = AppointmentLetter::create([
@@ -479,6 +505,10 @@ class ApplicationProgressController extends Controller
             'appointment_rescheduled1',
             'appointment_rescheduled2',
             'appointment_rescheduled3',
+            'regional_appointment_scheduled',
+            'regional_appointment_rescheduled1',
+            'regional_appointment_rescheduled2',
+            'regional_appointment_rescheduled3'
         ], true)) {
 
             $appointmentLetter = AppointmentLetter::where(
@@ -500,11 +530,15 @@ class ApplicationProgressController extends Controller
                 $appointmentLetter->id
             );
 
+            $template = str_starts_with($statusSlug, 'regional_')
+                ? 'regional_appointment'
+                : 'appointment';
+
             $response = $interaktService->sendDocument(
                 $customer->mobile_number,
                 $customer->full_name ?: 'Customer',
                 $documentUrl,
-                'appointment'
+                $template
             );
         } else {
             return response()->json([

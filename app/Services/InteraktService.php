@@ -5,6 +5,7 @@ namespace App\Services;
 use Illuminate\Support\Facades\Http;
 use Illuminate\Support\Facades\Log;
 use App\Models\SiteOption;
+use Illuminate\Support\Facades\DB;
 
 class InteraktService
 {
@@ -21,6 +22,11 @@ class InteraktService
     protected $appointmentMediaUrl;
     protected $detailsVerificationMediaUrl;
     protected $verificationOhkMediaUrl;
+
+
+    protected $regionalAppointmentApiKey;
+    protected $regionalAppointmentTemplateName;
+    protected $regionalAppointmentMediaUrl;
 
 
     public function __construct()
@@ -41,6 +47,10 @@ class InteraktService
         $this->verificationOhkApiKey = SiteOption::getValue('interakt-verification-ohk-key');
         $this->verificationOhkTemplateName = SiteOption::getValue('interakt-verification-ohk-template-name');
         $this->verificationOhkMediaUrl = SiteOption::getValue('interakt-verification-ohk-media-url');
+
+        $this->regionalAppointmentApiKey = SiteOption::getValue('interakt-regional-appointment-key');
+        $this->regionalAppointmentTemplateName = SiteOption::getValue('interakt-regional-appointment-template-name');
+        $this->regionalAppointmentMediaUrl = SiteOption::getValue('interakt-regional-appointment-media-url');
     }
 
     public function send(string $mobile, string $name)
@@ -160,6 +170,10 @@ class InteraktService
             $apiKey = $this->appointmentApiKey;
             $templateName = $this->appointmentTemplateName;
             $mediaUrl = $this->appointmentMediaUrl;
+        } elseif ($templateType === 'regional_appointment') {
+            $apiKey = $this->regionalAppointmentApiKey;
+            $templateName = $this->regionalAppointmentTemplateName;
+            $mediaUrl = $this->regionalAppointmentMediaUrl;
         } elseif ($templateType === 'details_verification') {
             $apiKey = $this->detailsVerificationApiKey;
             $templateName = $this->detailsVerificationTemplateName;
@@ -173,6 +187,19 @@ class InteraktService
             return ['status' => false, 'message' => 'Interakt config missing',];
         }
 
+        // Log::info('INTERAKT TEMPLATE CONFIG CHECK', [
+        //     'template_type' => $templateType,
+        //     'template_name' => $templateName,
+        //     'database_value' => SiteOption::getValue('interakt-regional-appointment-template-name'),
+        // ]);
+
+        // Log::info('INTERAKT TEMPLATE DEBUG', [
+        //     'service_value' => $templateName,
+        //     'direct_db_value' => DB::table('site_options')
+        //         ->where('option_key', 'interakt-regional-appointment-template-name')
+        //         ->value('option_value'),
+        // ]);
+
         $payload = [
             "fullPhoneNumber" => '+91' . $mobile,
             "callbackData" => "application-document",
@@ -183,18 +210,21 @@ class InteraktService
                 "headerValues" => [
                     $mediaUrl
                 ],
-                "bodyValues" => [
-                    $name
-                ]
+                // "bodyValues" => [
+                //     $name
+                // ]
             ]
         ];
-
         if ($templateType === 'appointment') {
+            $payload['template']['bodyValues'] = [$name];
+
             $payload['template']['buttonValues'] = json_decode(
                 '{"0":' . json_encode([$documentUrl]) . '}'
             );
-        } else {
-            $payload['template']['bodyValues'][] = $documentUrl;
+        } else if ($templateType === 'details_verification') {
+            $payload['template']['bodyValues'] = [$name, $documentUrl];
+        } else if ($templateType === 'regional_appointment') {
+            $payload['template']['bodyValues'] = [$documentUrl];
         }
 
         // $payload['template']['buttonValues'] = json_decode(
@@ -219,6 +249,14 @@ class InteraktService
 
             if (!$response->successful()) {
                 Log::error('INTERAKT DOCUMENT SEND FAILED', ['template_type' => $templateType, 'status_code' => $response->status(), 'response' => $response->body(),]);
+            } else {
+                Log::info('INTERAKT DOCUMENT SEND SUCCESS', [
+                    'template_type' => $templateType,
+                    'template_name' => $templateName,
+                    'mobile' => $mobile,
+                    'status_code' => $response->status(),
+                    'response' => $response->json(),
+                ]);
             }
 
             return [

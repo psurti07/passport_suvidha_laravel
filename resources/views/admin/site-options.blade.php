@@ -119,6 +119,12 @@
                                 'interakt-appointment-media-url' => 'Appointment Media URL',
                             ],
 
+                            'Regional Appointment Template' => [
+                                'interakt-regional-appointment-key' => 'Regional Appointment API Key',
+                                'interakt-regional-appointment-template-name' => 'Regional Appointment Template Name',
+                                'interakt-regional-appointment-media-url' => 'Regional Appointment Media URL',
+                            ],
+
                             'Details Verification Template' => [
                                 'interakt-details-verification-key' => 'Details Verification API Key',
                                 'interakt-details-verification-template-name' => 'Details Verification Template Name',
@@ -251,7 +257,7 @@
                 </div>
 
                 {{-- ================= WELCOME MESSAGE ================= --}}
-                <div class="mt-6 mb-6 rounded-lg border border-gray-200 bg-gray-50 p-5">
+                {{-- <div class="mt-6 mb-6 rounded-lg border border-gray-200 bg-gray-50 p-5">
                     <h3 class="mb-4 font-semibold">Welcome Message</h3>
 
                     @php
@@ -273,7 +279,7 @@
                             Update
                         </button>
                     </form>
-                </div>
+                </div> --}}
 
 
             </div>

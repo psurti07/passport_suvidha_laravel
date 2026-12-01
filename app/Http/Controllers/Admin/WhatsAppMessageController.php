@@ -59,6 +59,10 @@ class WhatsAppMessageController extends Controller
             $allowedStatuses = [
                 'details_verification',
                 'appointment_scheduled',
+                'regional_appointment_scheduled',
+                // 'regional_appointment_rescheduled1',
+                // 'regional_appointment_rescheduled2',
+                // 'regional_appointment_rescheduled3',
                 // 'appointment_rescheduled1',
                 // 'appointment_rescheduled2',
                 // 'appointment_rescheduled3',

@@ -1357,14 +1357,22 @@
                                     'appointment_scheduled',
                                     'appointment_rescheduled1',
                                     'appointment_rescheduled2',
-                                    'appointment_rescheduled3'
+                                    'appointment_rescheduled3',
+                                    'regional_appointment_scheduled',
+                                    'regional_appointment_rescheduled1',
+                                    'regional_appointment_rescheduled2',
+                                    'regional_appointment_rescheduled3'
                                 ].includes(slug);
 
                                 this.showAppointmentFields = [
                                     'appointment_scheduled',
                                     'appointment_rescheduled1',
                                     'appointment_rescheduled2',
-                                    'appointment_rescheduled3'
+                                    'appointment_rescheduled3',
+                                    'regional_appointment_scheduled',
+                                    'regional_appointment_rescheduled1',
+                                    'regional_appointment_rescheduled2',
+                                    'regional_appointment_rescheduled3'
                                 ].includes(slug);
                             }
                         }
@@ -1640,6 +1648,10 @@
                                                         // 'appointment_rescheduled1',
                                                         // 'appointment_rescheduled2',
                                                         // 'appointment_rescheduled3',
+                                                        'regional_appointment_scheduled',
+                                                        // 'regional_appointment_rescheduled1',
+                                                        // 'regional_appointment_rescheduled2',
+                                                        // 'regional_appointment_rescheduled3',
                                                     ];
                                                     $statusSlug = $progress->status->slug ?? null;
                                                     $hasWhatsappDocument = $progress->relatedFile !== null;

@@ -41,9 +41,13 @@ class MessageTemplateSeeder extends Seeder
 
             ['slug' => 'appointment-rescheduled-sms', 'name' => 'Appointment Rescheduled SMS'],
 
-            ['slug' => 'pov-success-sms', 'name' => 'POV Success SMS'],
+            ['slug' => 'regional-appointment-scheduled-sms', 'name' => 'Regional Appointment Scheduled SMS'],
 
-            ['slug' => 'pov-failed-sms', 'name' => 'POV Failed SMS'],
+            ['slug' => 'regional-appointment-rescheduled-sms', 'name' => 'Regional Appointment Rescheduled SMS'],
+
+            // ['slug' => 'pov-success-sms', 'name' => 'POV Success SMS'],
+
+            // ['slug' => 'pov-failed-sms', 'name' => 'POV Failed SMS'],
 
             ['slug' => 'pov-insufficient-documents-sms', 'name' => 'POV Insufficient Documents SMS'],
 
@@ -55,7 +59,7 @@ class MessageTemplateSeeder extends Seeder
             ['slug' => 'ticket-closed-sms', 'name' => 'Ticket Closed SMS'],
 
             ['slug' => 'generate-support-ticket', 'name' => 'Generate Support Ticket'],
-            
+
             ['slug' => 'remarketing-sms', 'name' => 'Remarketing SMS']
 
         ];

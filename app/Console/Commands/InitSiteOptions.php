@@ -60,6 +60,10 @@ class InitSiteOptions extends Command
             'interakt-appointment-template-name',
             'interakt-appointment-media-url',
 
+            'interakt-regional-appointment-key',
+            'interakt-regional-appointment-template-name',
+            'interakt-regional-appointment-media-url',
+
             'interakt-details-verification-key',
             'interakt-details-verification-template-name',
             'interakt-details-verification-media-url',

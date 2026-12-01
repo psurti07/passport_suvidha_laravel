@@ -58,6 +58,14 @@ class ApplicationStatusSeeder extends Seeder
             ['status_name' => 'Passport Received', 'slug' => 'passport_received', 'priority_no' => 21, 'colorclass' => 'green', 'step' => 27],
 
             ['status_name' => 'Passport Not Received', 'slug' => 'passport_not_received', 'priority_no' => 22, 'colorclass' => 'red', 'step' => 28],
+
+            ['status_name' => 'Regional Appointement Schedule', 'slug' => 'regional_appointment_scheduled', 'priority_no' => 22, 'colorclass' => 'orange', 'step' => 28],
+
+            ['status_name' => 'Regional Appointement Reschedule 1', 'slug' => 'regional_appointment_rescheduled1', 'priority_no' => 22, 'colorclass' => 'orange', 'step' => 29],
+
+            ['status_name' => 'Regional Appointement Reschedule 2', 'slug' => 'regional_appointment_rescheduled2', 'priority_no' => 22, 'colorclass' => 'orange', 'step' => 30],
+
+            ['status_name' => 'Regional Appointement Reschedule 3', 'slug' => 'regional_appointment_rescheduled3', 'priority_no' => 22, 'colorclass' => 'orange', 'step' => 31],
         ];
 
         foreach ($statuses as $status) {
