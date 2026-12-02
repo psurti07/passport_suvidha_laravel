@@ -84,6 +84,11 @@ Route::middleware(['auth', 'admin'])->prefix('admin')->name('admin.')->group(fun
     Route::get('/customers/pov-success-20d', [CustomerController::class, 'povSuccess20d'])->name('customers.pov-success-20d');
     Route::get('/customers/pov-success-7d', [CustomerController::class, 'povSuccess7d'])->name('customers.pov-success-7d');
     Route::get('/customers/pov-success-20d/data', [CustomerController::class, 'povSuccess20dData'])->name('customers.pov-success-20d.data');
+    Route::get('/customers/pov-success-reissue-20d', [CustomerController::class, 'povSuccessReissue20d'])
+        ->name('customers.pov-success-reissue-20d');
+
+    Route::get('/customers/pov-success-reissue-20d/data', [CustomerController::class, 'povSuccessReissue20dData'])
+        ->name('customers.pov-success-reissue-20d.data');
     Route::get('/customers/pov-success-7d/data', [CustomerController::class, 'povSuccess7dData'])->name('customers.pov-success-7d.data');
     Route::resource('customers', CustomerController::class);
     Route::get('/customers-data', [CustomerController::class, 'data'])->name('customers.data');

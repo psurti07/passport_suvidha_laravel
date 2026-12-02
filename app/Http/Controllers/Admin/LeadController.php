@@ -52,9 +52,14 @@ class LeadController extends Controller
                     return '-';
                 }
                 $isTatkal = str_starts_with($row->service->service_code, 'TP');
-                return '<span>
-                    ' . ($isTatkal ? '🔴 ' : '🟢 ') . $row->service->service_name . '
-                </span>';
+                $isReissue = str_starts_with($row->service->service_code, 'RP');
+                return '<span>'
+                    . (
+                        $isTatkal
+                        ? '🔴'
+                        : ($isReissue ? '🔵' : '🟢')
+                    ) . $row->service->service_name . '
+                        </span>';
             })
 
             ->addColumn('customer_name', function ($row) {
@@ -126,8 +131,13 @@ class LeadController extends Controller
                     return '-';
                 }
                 $isTatkal = str_starts_with($row->service->service_code, 'TP');
-                return '<span>
-                            ' . ($isTatkal ? '🔴  ' : '🟢 ') . $row->service->service_name . '
+                $isReissue = str_starts_with($row->service->service_code, 'RP');
+                return '<span>'
+                    . (
+                        $isTatkal
+                        ? '🔴'
+                        : ($isReissue ? '🔵' : '🟢')
+                    ) . $row->service->service_name . '
                         </span>';
             })
 

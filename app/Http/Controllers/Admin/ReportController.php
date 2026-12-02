@@ -176,37 +176,14 @@ class ReportController extends Controller
                 MONTH(report_date) AS month_no,
                 MONTHNAME(report_date) AS month_name,
 
-                SUM(
-                    CASE
-                        WHEN service_code = 'NP36'
-                        THEN 1
-                        ELSE 0
-                    END
-                ) AS np36,
+                SUM(CASE WHEN service_code = 'NP36' THEN 1 ELSE 0 END) AS np36,
+                SUM(CASE WHEN service_code = 'NP60' THEN 1 ELSE 0 END) AS np60,
 
-                SUM(
-                    CASE
-                        WHEN service_code = 'NP60'
-                        THEN 1
-                        ELSE 0
-                    END
-                ) AS np60,
+                SUM(CASE WHEN service_code = 'TP36' THEN 1 ELSE 0 END) AS tp36,
+                SUM(CASE WHEN service_code = 'TP60' THEN 1 ELSE 0 END) AS tp60,
 
-                SUM(
-                    CASE
-                        WHEN service_code = 'TP36'
-                        THEN 1
-                        ELSE 0
-                    END
-                ) AS tp36,
-
-                SUM(
-                    CASE
-                        WHEN service_code = 'TP60'
-                        THEN 1
-                        ELSE 0
-                    END
-                ) AS tp60
+                SUM(CASE WHEN service_code = 'RP36' THEN 1 ELSE 0 END) AS rp36,
+                SUM(CASE WHEN service_code = 'RP60' THEN 1 ELSE 0 END) AS rp60
             ")
                 ->groupByRaw("
                 YEAR(report_date),
@@ -273,37 +250,14 @@ class ReportController extends Controller
             ->selectRaw("
             DATE(report_date) AS report_date,
 
-            SUM(
-                CASE
-                    WHEN service_code = 'NP36'
-                    THEN 1
-                    ELSE 0
-                END
-            ) AS np36,
+            SUM(CASE WHEN service_code = 'NP36' THEN 1 ELSE 0 END) AS np36,
+            SUM(CASE WHEN service_code = 'NP60' THEN 1 ELSE 0 END) AS np60,
 
-            SUM(
-                CASE
-                    WHEN service_code = 'NP60'
-                    THEN 1
-                    ELSE 0
-                END
-            ) AS np60,
+            SUM(CASE WHEN service_code = 'TP36' THEN 1 ELSE 0 END) AS tp36,
+            SUM(CASE WHEN service_code = 'TP60' THEN 1 ELSE 0 END) AS tp60,
 
-            SUM(
-                CASE
-                    WHEN service_code = 'TP36'
-                    THEN 1
-                    ELSE 0
-                END
-            ) AS tp36,
-
-            SUM(
-                CASE
-                    WHEN service_code = 'TP60'
-                    THEN 1
-                    ELSE 0
-                END
-            ) AS tp60
+            SUM(CASE WHEN service_code = 'RP36' THEN 1 ELSE 0 END) AS rp36,
+            SUM(CASE WHEN service_code = 'RP60' THEN 1 ELSE 0 END) AS rp60
         ")
             ->whereBetween('report_date', [$start, $end])
             ->groupByRaw('DATE(report_date)')
@@ -319,6 +273,8 @@ class ReportController extends Controller
             'np60' => 0,
             'tp36' => 0,
             'tp60' => 0,
+            'rp36' => 0,
+            'rp60' => 0,
         ];
 
         foreach ($period as $date) {
@@ -331,6 +287,8 @@ class ReportController extends Controller
             $np60 = (int) ($row->np60 ?? 0);
             $tp36 = (int) ($row->tp36 ?? 0);
             $tp60 = (int) ($row->tp60 ?? 0);
+            $rp36 = (int) ($row->rp36 ?? 0);
+            $rp60 = (int) ($row->rp60 ?? 0);
 
             $data[] = [
                 'report_date' => $key,
@@ -338,12 +296,16 @@ class ReportController extends Controller
                 'np60' => $np60,
                 'tp36' => $tp36,
                 'tp60' => $tp60,
+                'rp36' => $rp36,
+                'rp60' => $rp60,
             ];
 
             $grand['np36'] += $np36;
             $grand['np60'] += $np60;
             $grand['tp36'] += $tp36;
             $grand['tp60'] += $tp60;
+            $grand['rp36'] += $rp36;
+            $grand['rp60'] += $rp60;
         }
 
         return response()->json([

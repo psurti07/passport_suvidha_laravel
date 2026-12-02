@@ -250,7 +250,7 @@
                                         return $(node)
                                             .text()
                                             .replace('🔴 ', '')
-                                            .replace('🟢', '')
+                                            .replace('🟢', '').replace('🔵', '')
                                             .trim();
                                     }
 
@@ -278,7 +278,7 @@
                                         return $(node)
                                             .text()
                                             .replace('🔴 ', '')
-                                            .replace('🟢', '')
+                                            .replace('🟢', '').replace('🔵', '')
                                             .trim();
                                     }
 
@@ -306,7 +306,7 @@
                                         return $(node)
                                             .text()
                                             .replace('🔴 ', '')
-                                            .replace('🟢', '')
+                                            .replace('🟢', '').replace('🔵', '')
                                             .trim();
                                     }
 
@@ -334,7 +334,7 @@
                                         return $(node)
                                             .text()
                                             .replace('🔴 ', '')
-                                            .replace('🟢', '')
+                                            .replace('🟢', '').replace('🔵', '')
                                             .trim();
                                     }
 

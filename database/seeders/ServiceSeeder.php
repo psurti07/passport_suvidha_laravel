@@ -59,5 +59,25 @@ class ServiceSeeder extends Seeder
             'service_gst' => 152.39,
             'service_total_amount' => 999,
         ]);
+
+        // Re-issue Passport (36 pages)
+        Service::create([
+            'service_name' => 'Re-issue Passport (36 pages)',
+            'service_code' => 'RP36',
+            'service_gov_amount' => 6000,
+            'service_charges' => 846.61,
+            'service_gst' => 152.39,
+            'service_total_amount' => 999,
+        ]);
+
+        // Re-issue Passport (60 pages)
+        Service::create([
+            'service_name' => 'Re-issue Passport (60 pages)',
+            'service_code' => 'RP60',
+            'service_gov_amount' => 6000,
+            'service_charges' => 846.61,
+            'service_gst' => 152.39,
+            'service_total_amount' => 999,
+        ]);
     }
 }

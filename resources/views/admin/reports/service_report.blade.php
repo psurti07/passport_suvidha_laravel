@@ -36,6 +36,8 @@
                             <th class="px-4 py-3 !text-right text-xs font-semibold text-gray-600 uppercase">NP60</th>
                             <th class="px-4 py-3 !text-right text-xs font-semibold text-gray-600 uppercase">TP36</th>
                             <th class="px-4 py-3 !text-right text-xs font-semibold text-gray-600 uppercase">TP60</th>
+                            <th class="px-4 py-3 !text-right text-xs font-semibold text-gray-600 uppercase">RP36</th>
+                            <th class="px-4 py-3 !text-right text-xs font-semibold text-gray-600 uppercase">RP60</th>
                             <th class="px-4 py-3 text-center text-xs font-semibold text-gray-600 uppercase w-40">Action</th>
                         </tr>
                     </thead>
@@ -49,6 +51,8 @@
                             <th id="grandNp60" class="!px-4 !py-3 !text-right text-gray-600 font-bold ">0</th>
                             <th id="grandTp36" class="!px-4 !py-3 !text-right text-gray-600 font-bold ">0</th>
                             <th id="grandTp60" class="!px-4 !py-3 !text-right text-gray-600 font-bold ">0</th>
+                            <th id="grandRp36" class="!px-4 !py-3 !text-right text-gray-600 font-bold">0</th>
+                            <th id="grandRp60" class="!px-4 !py-3 !text-right text-gray-600 font-bold">0</th>
                             <th></th>
                         </tr>
                     </tfoot>
@@ -105,19 +109,25 @@
                         let np36 = 0,
                             np60 = 0,
                             tp36 = 0,
-                            tp60 = 0;
+                            tp60 = 0,
+                            rp36 = 0,
+                            rp60 = 0;
 
                         json.data.forEach(row => {
                             np36 += parseInt(row.np36 || 0);
                             np60 += parseInt(row.np60 || 0);
                             tp36 += parseInt(row.tp36 || 0);
                             tp60 += parseInt(row.tp60 || 0);
+                            rp36 += parseInt(row.rp36 || 0);
+                            rp60 += parseInt(row.rp60 || 0);
                         });
 
                         $('#grandNp36').text(np36);
                         $('#grandNp60').text(np60);
                         $('#grandTp36').text(tp36);
                         $('#grandTp60').text(tp60);
+                        $('#grandRp36').text(rp36);
+                        $('#grandRp60').text(rp60);
 
                         return json.data;
                     }
@@ -146,6 +156,14 @@
                     },
                     {
                         data: 'tp60',
+                        className: 'text-gray-700 text-right'
+                    },
+                    {
+                        data: 'rp36',
+                        className: 'text-gray-700 text-right'
+                    },
+                    {
+                        data: 'rp60',
                         className: 'text-gray-700 text-right'
                     },
 
@@ -197,6 +215,8 @@
                             <th class="border text-gray-600 font-semibold p-2 text-right uppercase">NP60</th>
                             <th class="border text-gray-600 font-semibold p-2 text-right uppercase">TP36</th>
                             <th class="border text-gray-600 font-semibold p-2 text-right uppercase">TP60</th>
+                            <th class="border text-gray-600 font-semibold p-2 text-right uppercase">RP36</th>
+                            <th class="border text-gray-600 font-semibold p-2 text-right uppercase">RP60</th>
                         </tr>
                     </thead>
                     <tbody>
@@ -212,6 +232,8 @@
                             <td class="border p-2 text-gray-700 text-right">${row.np60 ?? 0}</td>
                             <td class="border p-2 text-gray-700 text-right">${row.tp36 ?? 0}</td>
                             <td class="border p-2 text-gray-700 text-right">${row.tp60 ?? 0}</td>
+                            <td class="border p-2 text-gray-700 text-right">${row.rp36 ?? 0}</td>
+                            <td class="border p-2 text-gray-700 text-right">${row.rp60 ?? 0}</td>
                         </tr>
                     `;
                         });
@@ -219,7 +241,7 @@
                     } else {
                         html += `
                     <tr>
-                        <td colspan="5" class="border p-3 text-center">No data found</td>
+                   <td colspan="7" class="border p-3 text-center">No data found</td>
                     </tr>
                 `;
                     }
@@ -234,6 +256,8 @@
                             <td class="border text-gray-600 font-bold p-2 text-right">${res.grand_total.np60}</td>
                             <td class="border text-gray-600 font-bold p-2 text-right">${res.grand_total.tp36}</td>
                             <td class="border text-gray-600 font-bold p-2 text-right">${res.grand_total.tp60}</td>
+                            <td class="border text-gray-600 font-bold p-2 text-right">${res.grand_total.rp36}</td>
+                            <td class="border text-gray-600 font-bold p-2 text-right">${res.grand_total.rp60}</td>
                         </tr>
                     </tfoot>
                 </table>

@@ -179,11 +179,11 @@ class Customer extends Authenticatable
         $query = DB::table('customers')
             ->join('services', 'customers.service_id', '=', 'services.id')
             ->selectRaw("
-                YEAR($date) as recyear,
-                MONTH($date) as recmonth,
-                DAY($date) as recday,
-                COUNT(customers.id) as totaluser
-            ")
+            YEAR($date) as recyear,
+            MONTH($date) as recmonth,
+            DAY($date) as recday,
+            COUNT(customers.id) as totaluser
+        ")
             ->whereNull('customers.deleted_at');
 
         if ($type == 'normal') {
@@ -192,6 +192,10 @@ class Customer extends Authenticatable
 
         if ($type == 'tatkal') {
             $query->whereIn('services.service_code', ['TP36', 'TP60']);
+        }
+
+        if ($type == 'reissue') {
+            $query->whereIn('services.service_code', ['RP36', 'RP60']);
         }
 
         if (!is_null($paid)) {
@@ -203,15 +207,15 @@ class Customer extends Authenticatable
         }
 
         return $query->groupByRaw("
-                YEAR($date),
-                MONTH($date),
-                DAY($date)
-            ")
+            YEAR($date),
+            MONTH($date),
+            DAY($date)
+        ")
             ->orderByRaw("
-                YEAR($date) DESC,
-                MONTH($date) DESC,
-                DAY($date) DESC
-            ")
+            YEAR($date) DESC,
+            MONTH($date) DESC,
+            DAY($date) DESC
+        ")
             ->limit(10)
             ->get();
     }

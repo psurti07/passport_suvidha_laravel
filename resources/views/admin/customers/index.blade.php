@@ -198,6 +198,7 @@
                                 body: function(data, row, column, node) {
                                     if (column === 1) {
                                         return $(node).text().replace('🔴', '').replace('🟢', '')
+                                            .replace('🔵', '')
                                             .trim();
                                     }
                                     return $(node).text();
@@ -213,6 +214,7 @@
                                 body: function(data, row, column, node) {
                                     if (column === 1) {
                                         return $(node).text().replace('🔴', '').replace('🟢', '')
+                                            .replace('🔵', '')
                                             .trim();
                                     }
                                     return $(node).text();
@@ -228,6 +230,7 @@
                                 body: function(data, row, column, node) {
                                     if (column === 1) {
                                         return $(node).text().replace('🔴', '').replace('🟢', '')
+                                            .replace('🔵', '')
                                             .trim();
                                     }
                                     return $(node).text();
@@ -243,6 +246,7 @@
                                 body: function(data, row, column, node) {
                                     if (column === 1) {
                                         return $(node).text().replace('🔴', '').replace('🟢', '')
+                                            .replace('🔵', '')
                                             .trim();
                                     }
                                     return $(node).text();

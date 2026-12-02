@@ -60,9 +60,14 @@ class CustomerController extends Controller
                     return '-';
                 }
                 $isTatkal = str_starts_with($row->service->service_code, 'TP');
-                return '<span>
-                    ' . ($isTatkal ? '🔴' : '🟢') . $row->service->service_name . '
-                </span>';
+                $isReissue = str_starts_with($row->service->service_code, 'RP');
+                return '<span>'
+                    . (
+                        $isTatkal
+                        ? '🔴'
+                        : ($isReissue ? '🔵' : '🟢')
+                    ) . $row->service->service_name . '
+                        </span>';
             })
 
             ->addColumn('customer_name', function ($row) {
@@ -146,8 +151,13 @@ class CustomerController extends Controller
                     return '-';
                 }
                 $isTatkal = str_starts_with($row->service->service_code, 'TP');
-                return '<span>
-                            ' . ($isTatkal ? '🔴 ' : '🟢 ') . $row->service->service_name . '
+                $isReissue = str_starts_with($row->service->service_code, 'RP');
+                return '<span>'
+                    . (
+                        $isTatkal
+                        ? '🔴'
+                        : ($isReissue ? '🔵' : '🟢')
+                    ) . $row->service->service_name . '
                         </span>';
             })
 
@@ -947,15 +957,30 @@ class CustomerController extends Controller
         return $this->povSuccessData($request, 'TP');
     }
 
+    public function povSuccessReissue20d()
+    {
+        $services = Service::select('id', 'service_name')
+            ->where('service_code', 'like', 'RP%')
+            ->orderBy('service_name')
+            ->get();
+
+        return view('admin.customers.povSuccessReissue20d', compact('services'));
+    }
+
+    public function povSuccessReissue20dData(Request $request)
+    {
+        return $this->povSuccessData($request, 'RP');
+    }
+
     private function povSuccessData(Request $request, string $type)
     {
         $type = strtoupper($type);
 
-        if (!in_array($type, ['TP', 'NP'], true)) {
+        if (!in_array($type, ['TP', 'NP', 'RP'], true)) {
             abort(400, 'Invalid passport service type.');
         }
 
-        // Normal = 20 days; Tatkal = 7 days.
+        // Normal = 20 days; Tatkal = 7 days; Re-Issue = 20 days.
         $days = $type === 'TP' ? 7 : 20;
 
         $fromDate = $request->filled('from_date')
@@ -1043,15 +1068,25 @@ class CustomerController extends Controller
                     return '-';
                 }
 
-                $isTatkal = str_starts_with(
-                    $row->service->service_code ?? '',
-                    'TP'
-                );
+                // $isTatkal = str_starts_with(
+                //     $row->service->service_code ?? '',
+                //     'TP'
+                // );
 
+                // return '<span>'
+                //     . ($isTatkal ? '🔴 ' : '🟢 ')
+                //     . e($row->service->service_name)
+                //     . '</span>';
+
+                $isTatkal = str_starts_with($row->service->service_code, 'TP');
+                $isReissue = str_starts_with($row->service->service_code, 'RP');
                 return '<span>'
-                    . ($isTatkal ? '🔴 ' : '🟢 ')
-                    . e($row->service->service_name)
-                    . '</span>';
+                    . (
+                        $isTatkal
+                        ? '🔴'
+                        : ($isReissue ? '🔵' : '🟢')
+                    ) . $row->service->service_name . '
+                        </span>';
             })
 
             ->addColumn('customer_name', function ($row) {

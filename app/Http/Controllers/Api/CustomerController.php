@@ -281,7 +281,7 @@ class CustomerController extends Controller
                     }),
             ],
 
-            'service_code' => 'required|in:NP36,NP60,TP36,TP60',
+            'service_code' => 'required|in:NP36,NP60,TP36,TP60,RP36,RP60',
         ]);
 
         if ($validator->fails()) {

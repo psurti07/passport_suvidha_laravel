@@ -41,6 +41,8 @@ class TodayStatisticsController extends Controller
             'NP60' => 0,
             'TP36' => 0,
             'TP60' => 0,
+            'RP36' => 0,
+            'RP60' => 0,
         ];
 
         foreach ($serviceCounts as $item) {
@@ -51,6 +53,8 @@ class TodayStatisticsController extends Controller
         $normal60 = $counts['NP60'];
         $tatkal36 = $counts['TP36'];
         $tatkal60 = $counts['TP60'];
+        $reissue36 = $counts['RP36'];
+        $reissue60 = $counts['RP60'];
 
         // ================= APPOINTMENT =================
         $yesterdayAppointments = DB::table('appointment_letters')
@@ -159,7 +163,10 @@ class TodayStatisticsController extends Controller
             ['count' => $normal36, 'label' => 'Normal - 36 Pages', 'icon' => 'fa-id-card'],
             ['count' => $normal60, 'label' => 'Normal - 60 Pages', 'icon' => 'fa-id-card'],
             ['count' => $tatkal36, 'label' => 'Tatkal - 36 Pages', 'icon' => 'fa-bolt'],
-            ['count' => $tatkal60, 'label' => 'Tatkal - 60 Pages', 'icon' => 'fa-bolt']
+            ['count' => $tatkal60, 'label' => 'Tatkal - 60 Pages', 'icon' => 'fa-bolt'],
+            ['count' => $reissue36, 'label' => 'Re-Issue - 36 Pages', 'icon' => 'fa-passport'],
+            ['count' => $reissue60, 'label' => 'Re-Issue - 60 Pages', 'icon' => 'fa-passport'],
+
         ];
 
         $appointmentStats = [
