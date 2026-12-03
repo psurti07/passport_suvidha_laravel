@@ -318,7 +318,7 @@ class ApplicationProgressController extends Controller
         $rules = [
             'customer_id' => 'required|exists:customers,id',
             'status_id' => 'required|exists:application_statuses,id',
-            'status_date' => 'required|date',
+            'status_date' => 'required|date_format:Y-m-d\TH:i:s',
             'remark' => 'nullable|string',
         ];
 
