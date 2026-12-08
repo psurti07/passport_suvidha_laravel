@@ -38,6 +38,7 @@ use App\Http\Controllers\Admin\PayuLogsController;
 use App\Http\Controllers\Admin\TodayProcessStepController;
 use App\Http\Controllers\Admin\WebsiteLinkController;
 use App\Http\Controllers\Admin\WhatsAppMessageController;
+use App\Http\Controllers\Admin\TestimonialController;
 
 /*
 |--------------------------------------------------------------------------
@@ -279,4 +280,12 @@ Route::middleware(['auth', 'admin'])->prefix('admin')->name('admin.')->group(fun
     Route::get('/website-links/{websiteLink}/edit', [WebsiteLinkController::class, 'edit'])->name('website-links.edit');
     Route::put('/website-links/{websiteLink}', [WebsiteLinkController::class, 'update'])->name('website-links.update');
     Route::delete('/website-links/{websiteLink}', [WebsiteLinkController::class, 'destroy'])->name('website-links.destroy');
+
+    // Testimonial Routes
+    Route::get('/testimonials', [TestimonialController::class, 'index'])->name('testimonials.index');
+    Route::get('/testimonials-data', [TestimonialController::class, 'data'])->name('testimonials.data');
+    Route::post('/testimonials/store', [TestimonialController::class, 'store'])->name('testimonials.store');
+    Route::get('/testimonials/{testimonial}/edit', [TestimonialController::class, 'edit'])->name('testimonials.edit');
+    Route::put('/testimonials/{testimonial}/update', [TestimonialController::class, 'update'])->name('testimonials.update');
+    Route::delete('/testimonials/{testimonial}/delete', [TestimonialController::class, 'destroy'])->name('testimonials.destroy');
 });

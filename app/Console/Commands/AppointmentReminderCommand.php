@@ -265,7 +265,7 @@ class AppointmentReminderCommand extends Command
             SmsLog::create([
                 'type' => 'interakt',
                 'crontype' => 'appointment reminder',
-                'cronname' => 'Normal Appointment Reminder',
+                'cronname' => 'Appointment Reminder',
                 'msgcount' => count($responses['appointment']),
                 'msgresponse' => json_encode($responses['appointment']),
             ]);

@@ -8,7 +8,7 @@ use Illuminate\Database\Eloquent\Model;
 class Service extends Model
 {
     use HasFactory;
-    
+
     protected $fillable = [
         'service_name',
         'service_code',
@@ -29,5 +29,10 @@ class Service extends Model
     public function invoices()
     {
         return $this->hasMany(Invoice::class);
+    }
+
+    public function testimonials()
+    {
+        return $this->hasMany(Testimonial::class);
     }
 }

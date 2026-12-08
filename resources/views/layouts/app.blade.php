@@ -1778,6 +1778,23 @@ scrollToActive()" x-cloak>
 
                     </div>
 
+                    <a href="{{ route('admin.testimonials.index') }}"
+                        class="nav-link flex items-center px-4 py-3 rounded-lg mb-1 {{ request()->routeIs('admin.testimonials.*') ? 'active' : '' }}"
+                        x-bind:title="sidebarCollapsed ? 'Testimonials' : ''">
+
+                        <svg class="w-5 h-5 mr-3 flex-shrink-0" fill="none" stroke="currentColor"
+                            viewBox="0 0 24 24">
+
+                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
+                                d="M7 8h10M7 12h6m-6 4h10M5 3h14a2 2 0 012 2v14l-4-3H5a2 2 0 01-2-2V5a2 2 0 012-2z">
+                            </path>
+                        </svg>
+
+                        <span class="nav-link-text font-semibold text-lg">
+                            Testimonials
+                        </span>
+                    </a>
+
                     <a href="{{ route('admin.website-links.index') }}"
                         class="nav-link flex items-center px-4 py-3 rounded-lg mb-1 {{ request()->routeIs('admin.website-links.*') ? 'active' : '' }}"
                         x-bind:title="sidebarCollapsed ? 'Website Links' : ''">

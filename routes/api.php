@@ -20,6 +20,7 @@ use App\Http\Controllers\Api\SiteOptionController;
 // use App\Http\Controllers\Api\LocationController;
 use App\Http\Controllers\Api\MetaKeywordsController;
 use App\Http\Controllers\Api\SchedualSlotController;
+use App\Http\Controllers\Api\TestimonialController;
 use Illuminate\Support\Facades\Http;
 use Illuminate\Support\Facades\Log;
 
@@ -146,6 +147,10 @@ Route::get('/decrypt', [SchedualSlotController::class, 'decryptId']);
 
 // Fb code setup 
 Route::get('/fb-pixel', [SiteOptionController::class, 'getFbPixel']);
+
+// Testimonial Routes
+Route::get('/testimonials/images', [TestimonialController::class, 'images'])->name('api.testimonials.images');
+Route::get('/testimonials/videos', [TestimonialController::class, 'videos'])->name('api.testimonials.videos');
 
 // PhonePe routes
 // Route::post('/check-phonepe-status', [OfferOrderController::class, 'checkPhonepeStatus']);

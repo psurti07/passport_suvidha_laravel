@@ -152,7 +152,7 @@
                         label: 'Re-Issue Leads',
                         labels: @json($reissueleadlabel),
                         data: @json($reissueleaddata),
-                        color: secondaryBlue
+                        color: primaryBlue
                     }
                 ];
 

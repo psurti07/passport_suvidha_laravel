@@ -38,11 +38,11 @@ class SmsService
                     'sms' => $message,
                 ]);
 
-            Log::info('SMS Sent', [
-                'mobile' => $mobile,
-                'message' => $message,
-                'response' => $response->body(),
-            ]);
+            // Log::info('SMS Sent', [
+            //     'mobile' => $mobile,
+            //     'message' => $message,
+            //     'response' => $response->body(),
+            // ]);
 
             return [
                 'success' => $response->successful(),
@@ -120,7 +120,7 @@ class SmsService
 
             return [
                 'success' => $response->successful(),
-                'response' => str_replace(["\n","\r","\t"], '', $response->body()),
+                'response' => str_replace(["\n", "\r", "\t"], '', $response->body()),
             ];
         } catch (\Exception $e) {
 
