@@ -9,25 +9,51 @@ use App\Models\Invoice;
 use Illuminate\Http\Request;
 use Razorpay\Api\Api;
 use App\Models\RazorpayLog;
+use App\Models\Service;
+use App\Services\BrevoMailService;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Log;
 use App\Services\SmsService;
+use App\Services\FacebookConversionService;
+use App\Services\ConversionTrackingService;
+use Barryvdh\DomPDF\Facade\Pdf;
 
 class PaymentController extends Controller
 {
+    protected ConversionTrackingService $trakingService;
+    public function __construct(ConversionTrackingService $trakingService)
+    {
+        $this->trakingService = $trakingService;
+    }
 
     public function createOrder(Request $request)
     {
-        $request->validate([
-            'service_code' => 'required',
-            'mobile' => 'required'
-        ]);
+        // $request->validate([
+        //     // 'service_code' => 'required',
+        //     'mobile' => 'required'
+        // ]);
+
+        $customer = auth()->user();
+
+        if (!$customer) {
+            return response()->json([
+                'success' => false,
+                'message' => 'Unauthenticated.'
+            ], 401);
+        }
+
+        $service_id = $customer->service_id;
+
+        if ($customer->is_paid) {
+            return response()->json([
+                'success' => false,
+                'message' => 'Payment has already been completed.'
+            ], 200);
+        }
 
         $api = new Api(config('services.razorpay.key'), config('services.razorpay.secret'));
 
-        $service = DB::table('services')
-            ->where('service_code', $request->service_code)
-            ->first();
+        $service = Service::find($service_id);
 
         if (!$service) {
             return response()->json([
@@ -37,11 +63,11 @@ class PaymentController extends Controller
         }
 
         $amount = $service->service_total_amount;
-        $finalAmount = floor($amount);
+        $finalAmount = $amount;
 
-        $testNumbers = explode(',', config('services.testnumbers.number', ''));
+        $testNumbers = explode(',', config('services.testnumbers.test_numbers', ''));
 
-        if (in_array($request->mobile, $testNumbers)) {
+        if (in_array($customer->mobile_number, $testNumbers)) {
             $finalAmount = 1;
         }
 
@@ -53,26 +79,28 @@ class PaymentController extends Controller
             'currency' => 'INR'
         ]);
 
-        // Store ONLY Razorpay order_id here
         RazorpayLog::create([
-            'customer_id' => auth()->id() ?? 0,
-            'order_id' => null, // will be updated later
+            'customer_id' => $customer->id,
+            'order_id' => null,
             'payment_id' => null,
             'order_amount' => $finalAmount,
             'order_note' => 'Passport Application',
-            'reference_id' => $order['id'], // Razorpay order_id
-            'tx_status' => null, // no pending
-            // 'payment_mode' => 'razorpay',
-            "service_type" => $request->service_code,
+            'reference_id' => $order['id'],
+            'tx_status' => null,
+            "service_type" => $service->service_code,
         ]);
 
         return response()->json([
             'id' => $order['id'],
-            'amount' => $razorpayAmount
+            'amount' => $razorpayAmount,
+            'name' => $customer?->full_name,
+            'email' => $customer?->email,
+            'mobile' => $customer?->mobile_number,
         ]);
     }
-    public function verifyPayment(Request $request)
+    public function verifyPayment(Request $request, BrevoMailService $brevoMailService)
     {
+
         $api = new Api(config("services.razorpay.key"), config("services.razorpay.secret"));
 
         try {
@@ -91,7 +119,6 @@ class PaymentController extends Controller
 
             $api->utility->verifyPaymentSignature($attributes);
 
-            // Find log using Razorpay order_id
             $log = RazorpayLog::where('reference_id', $request->razorpay_order_id)->first();
 
             if (!$log) {
@@ -110,7 +137,6 @@ class PaymentController extends Controller
                 ], 400);
             }
 
-            // Prevent duplicate payment
             if ($customer->is_paid == 1) {
                 return response()->json([
                     'success' => false,
@@ -118,8 +144,15 @@ class PaymentController extends Controller
                 ], 400);
             }
 
-            // Fetch payment
             $payment = $api->payment->fetch($request->razorpay_payment_id);
+
+            if ($payment->status !== 'captured') {
+
+                return response()->json([
+                    'success' => false,
+                    'message' => 'Payment not captured'
+                ]);
+            }
 
             $paymentMode = $payment->method;
 
@@ -127,7 +160,6 @@ class PaymentController extends Controller
 
             $finalAmount = $log->order_amount;
 
-            // Skip order creation for test ₹1
             if ($finalAmount == 1) {
 
                 $log->update([
@@ -136,12 +168,18 @@ class PaymentController extends Controller
                     'payment_id' => $request->razorpay_payment_id
                 ]);
 
-                  $customer->update([
+                $customer->update([
                     'is_paid' => 1,
-                    'is_active' => 1
+                    'is_active' => 1,
+                    'registration_step' => 5,
+                    'payment_date' => now(),
                 ]);
 
                 DB::commit();
+
+                if (isset($customer)) {
+                    $this->tracking_success($customer);
+                }
 
                 return response()->json([
                     'success' => true,
@@ -149,7 +187,6 @@ class PaymentController extends Controller
                 ]);
             }
 
-            // Create or update order
             $order = ApplicationOrder::updateOrCreate(
                 ['customer_id' => $log->customer_id],
                 [
@@ -160,7 +197,6 @@ class PaymentController extends Controller
                 ]
             );
 
-            // Update log with FINAL values
             $log->update([
                 'tx_status' => 'success',
                 'payment_mode' => $paymentMode,
@@ -168,25 +204,24 @@ class PaymentController extends Controller
                 'order_id' => $order->id
             ]);
 
-            // Update customer
             $customer->update([
                 'is_paid' => 1,
-                'is_active' => 1
+                'is_active' => 1,
+                'registration_step' => 5,
+                'payment_date' => now(),
             ]);
 
-            // Invoice logic
-            $service = DB::table('services')->where('id', $customer->service_id)->first();
+            $service = $customer->service;
 
-            $govAmount = $service->service_gov_amount ?? 0;
             $serviceCharges = $service->service_charges ?? 0;
 
-            $netAmount = $govAmount + $serviceCharges;
+            $netAmount = $serviceCharges;
 
             $cgst = $sgst = $igst = 0;
 
-            if (strtoupper($customer->state) == 'Gujarat') {
-                $cgst = round($serviceCharges * 0.09, 2);
-                $sgst = round($serviceCharges * 0.09, 2);
+            if (strtoupper($customer->state) == 'GUJARAT') {
+                $cgst = round($serviceCharges * 0.09, 4);
+                $sgst = round($serviceCharges * 0.09, 4);
                 $total = $netAmount + $cgst + $sgst;
             } else {
                 $igst = round($serviceCharges * 0.18, 2);
@@ -195,14 +230,14 @@ class PaymentController extends Controller
 
             $invoice = Invoice::create([
                 'customer_id' => $log->customer_id,
-                'card_id' => $order->id,
+                'service_id' => $customer->service_id,
+                'order_id' => $order->id,
                 'inv_date' => now(),
                 'net_amount' => $netAmount,
                 'cgst' => $cgst,
                 'sgst' => $sgst,
                 'igst' => $igst,
                 'total_amount' => $total,
-                'service_id' => $customer->service_id,
             ]);
 
             $invoice->update([
@@ -211,55 +246,203 @@ class PaymentController extends Controller
 
             DB::commit();
 
-            // SMS Success
+            try {
+
+                if ($customer && !empty($customer->email)) {
+
+                    $invoice = Invoice::with(['customer', 'order', 'service'])
+                        ->find($invoice->id);
+
+                    $pdf = InvoiceController::getInvoicePdf($customer->id);
+
+                    $attachments = [
+                        [
+                            'name' =>  'Passport-Suvidha-Invoice-' . time() . '.pdf',
+                            'content' => base64_encode($pdf->output()),
+                            'contentType' => 'application/pdf'
+                        ]
+                    ];
+
+                    /*
+                    |------------------------------------------------
+                    |1. WELCOME EMAIL (NO ATTACHMENT)
+                    |------------------------------------------------
+                    */
+
+                    $welcomeHtml = view('emails.welcome', [
+                        'customer' => $customer
+                    ])->render();
+
+                    $brevoMailService
+                        ->sendBrevoHtmlMail(
+                            $customer->email,
+                            $customer->full_name,
+                            'Welcome to Passport Suvidha',
+                            $welcomeHtml
+                        );
+
+                    /*
+                    |------------------------------------------------
+                    | 2. INVOICE EMAIL (WITH ATTACHMENT)
+                    |------------------------------------------------
+                    */
+                    $invoiceHtml  = view(
+                        'emails.invoice',
+                        [
+                            'customer' => $customer,
+                            'invoice' => $invoice,
+                            'payment_id' => $request->razorpay_payment_id,
+                            'payment_date' => now(),
+                        ]
+                    )->render();
+
+                    $brevoMailService->sendBrevoHtmlMailWithAttachments(
+                        $customer->email,
+                        $customer->full_name,
+                        'Payment Successful',
+                        $invoiceHtml,
+                        $attachments
+                    );
+
+                    Log::info('EMAIL SENT SUCCESSFULLY 22', [
+                        'customer_id' => $customer->id,
+                        'invoice_no' => $invoice->inv_no,
+                        'email' => $customer->email,
+                    ]);
+                } else {
+
+                    Log::warning('Email skipped because customer email is missing 23', [
+                        'customer_id' => $customer->id ?? null
+                    ]);
+                }
+            } catch (\Exception $e) {
+
+                Log::error('EMAIL FAILED', [
+                    'message' => $e->getMessage(),
+                    'file' => $e->getFile(),
+                    'line' => $e->getLine(),
+                    'customer_id' => $customer->id ?? null,
+                    'invoice_id' => $invoice->id ?? null,
+                    'trace' => $e->getTraceAsString(),
+                ]);
+            }
+
+            $facebookService = new FacebookConversionService();
+            $facebookService->send($customer);
+
+            if (isset($customer)) {
+                $this->tracking_success($customer);
+            }
+
             if (!empty($customer->mobile_number)) {
+
                 $smsService = new SmsService();
+                $smsMessageSuccess = $smsService->sendTemplateSms($customer->mobile_number, 'application-submitted-sms');
+                if (!$smsMessageSuccess['success']) {
+                    return response([
+                        'success' => false,
+                        'message' => "SMS template not found"
+                    ]);
+                }
 
-                $message = "Congrats, Your Passport Application is submitted successfully! Our Company Executive will contact you within 24-48 hours to proceed. Thanks, PassportSuvidha";
-
-                $smsService->sendSms($customer->mobile_number, $message);
+                $smsMessageAccount = $smsService->sendTemplateSms($customer->mobile_number, 'account-sms');
+                if (!$smsMessageAccount['success']) {
+                    return response([
+                        'success' => false,
+                        'message' => "SMS template not found"
+                    ]);
+                }
             }
 
             return response()->json([
                 'success' => true,
                 'message' => 'Payment verified successfully'
             ]);
-
         } catch (\Exception $e) {
 
-            DB::rollBack();
+            Log::error('VERIFY PAYMENT EXCEPTION 29', [
+                'message' => $e->getMessage(),
+                'file' => $e->getFile(),
+                'line' => $e->getLine(),
+                'trace' => $e->getTraceAsString()
+            ]);
 
-            Log::error('PAYMENT VERIFY ERROR: ' . $e->getMessage());
+            if (DB::transactionLevel() > 0) {
+                DB::rollBack();
+            }
 
             $paymentMode = null;
 
-            // Try fetching payment mode if payment_id exists
             if (!empty($request->razorpay_payment_id)) {
                 try {
                     $payment = $api->payment->fetch($request->razorpay_payment_id);
                     $paymentMode = $payment->method;
                 } catch (\Exception $ex) {
-                    Log::error('PAYMENT FETCH ERROR: ' . $ex->getMessage());
+                    Log::error('PAYMENT FETCH ERROR: 30' . $ex->getMessage());
                 }
             }
 
             $log = RazorpayLog::where('reference_id', $request->razorpay_order_id)->first();
 
             if ($log) {
-                $log->update([
-                    'tx_status' => 'failed',
-                    'payment_id' => $request->razorpay_payment_id ?? null,
-                    'payment_mode' => $paymentMode 
-                ]);
+
+                if (
+                    isset($payment) &&
+                    $payment->status === 'captured'
+                ) {
+
+                    Log::warning('PAYMENT CAPTURED IN RAZORPAY - NOT MARKING FAILED 32', [
+                        'payment_id' => $payment->id
+                    ]);
+                } else {
+
+                    $log->update([
+                        'tx_status' => 'failed',
+                        'payment_id' => $request->razorpay_payment_id ?? null,
+                        'payment_mode' => $paymentMode
+                    ]);
+                }
             }
 
-            // SMS Failure
+            if (isset($customer)) {
+                $this->tracking_failed($customer);
+            }
+
             if (isset($customer) && !empty($customer->mobile_number)) {
                 $smsService = new SmsService();
 
-                $message = "Sorry, your payment failed. Please try again. Passport Suvidha";
+                $smsMessage = $smsService->sendTemplateSms($customer->mobile_number, 'payment-failed-sms');
 
-                $smsService->sendSms($customer->mobile_number, $message);
+                if (!$smsMessage['success']) {
+                    return response([
+                        'success' => false,
+                        'message' => "SMS template not found"
+                    ]);
+                }
+            }
+
+            try {
+                $failePayment = view('emails.payment_failed', [
+                    'customer' => $customer
+                ])->render();
+
+                $brevoMailService
+                    ->sendBrevoHtmlMail(
+                        $customer->email,
+                        $customer->full_name,
+                        'Payment Failed',
+                        $failePayment
+                    );
+            } catch (\Exception $e) {
+
+                Log::error('EMAIL FAILED 35', [
+                    'message' => $e->getMessage(),
+                    'file' => $e->getFile(),
+                    'line' => $e->getLine(),
+                    'customer_id' => $customer->id ?? null,
+                    'invoice_id' => $invoice->id ?? null,
+                    'trace' => $e->getTraceAsString(),
+                ]);
             }
 
             return response()->json([
@@ -269,8 +452,9 @@ class PaymentController extends Controller
         }
     }
 
-    public function paymentFailed(Request $request)
+    public function paymentFailed(Request $request, BrevoMailService $brevoMailService)
     {
+
         $request->validate([
             'razorpay_order_id' => 'required',
             'razorpay_payment_id' => 'nullable'
@@ -286,6 +470,12 @@ class PaymentController extends Controller
                 try {
                     $api = new Api(config("services.razorpay.key"), config("services.razorpay.secret"));
                     $payment = $api->payment->fetch($request->razorpay_payment_id);
+                    if ($payment->status == 'captured') {
+
+                        return response()->json([
+                            'success' => true
+                        ]);
+                    }
                     $paymentMode = $payment->method;
                 } catch (\Exception $e) {
                     Log::error('PAYMENT FETCH ERROR: ' . $e->getMessage());
@@ -295,8 +485,54 @@ class PaymentController extends Controller
             $log->update([
                 'tx_status' => 'failed',
                 'payment_id' => $request->razorpay_payment_id ?? null,
-                'payment_mode' => $paymentMode // ✅ FIX
+                'payment_mode' => $paymentMode
             ]);
+
+            $customer = Customer::find($log->customer_id);
+
+            if (isset($customer)) {
+                $this->tracking_failed($customer);
+            }
+
+            if ($customer && !empty($customer->mobile_number)) {
+
+                $mobileNumber = $customer->mobile_number;
+
+                $smsService = new SmsService();
+
+                $smsMessage = $smsService->sendTemplateSms($mobileNumber, 'payment-failed-sms');
+
+                if (!$smsMessage['success']) {
+                    return response([
+                        'success' => false,
+                        'message' => "SMS template not found"
+                    ]);
+                }
+            }
+
+            try {
+                $failePayment = view('emails.payment_failed', [
+                    'customer' => $customer
+                ])->render();
+
+                $brevoMailService
+                    ->sendBrevoHtmlMail(
+                        $customer->email,
+                        $customer->full_name,
+                        'Payment Failed',
+                        $failePayment
+                    );
+            } catch (\Exception $e) {
+
+                Log::error('EMAIL FAILED', [
+                    'message' => $e->getMessage(),
+                    'file' => $e->getFile(),
+                    'line' => $e->getLine(),
+                    'customer_id' => $customer->id ?? null,
+                    'invoice_id' => $invoice->id ?? null,
+                    'trace' => $e->getTraceAsString(),
+                ]);
+            }
         }
 
         return response()->json([
@@ -304,7 +540,59 @@ class PaymentController extends Controller
             'message' => 'Payment marked as failed'
         ]);
     }
-    
+
+    protected function tracking_success(Customer $customer)
+    {
+        try {
+
+            $userTrack = $this->trakingService->userTrack([
+
+                "phoneNumber" => $customer->mobile_number,
+                "countryCode" => "+91",
+                "traits" => [
+                    "name" => $customer->full_name
+                ],
+                "tags" => ["Payment Successful"]
+
+            ]);
+
+            $eventTrack = $this->trakingService->eventTrack(
+                [
+                    "phoneNumber" => $customer->mobile_number,
+                    "countryCode" => "+91",
+                    "event" => "Payment Successful"
+                ]
+            );
+
+            Log::info('Interakt Payment Successful Event Created', [
+                'event_track' => $eventTrack,
+            ]);
+        } catch (\Exception $e) {
+            Log::error('Interakt Tracking Failed', [
+                'message' => $e->getMessage()
+            ]);
+        }
+    }
+
+    protected function tracking_failed(Customer $customer)
+    {
+        try {
+
+            $eventTrack = $this->trakingService->eventTrack(
+                [
+                    "phoneNumber" => $customer->mobile_number,
+                    "countryCode" => "+91",
+                    "event" => "Payment Failed"
+                ]
+            );
+
+            Log::info('Tracking Debug failed', [
+                'event_track' => $eventTrack,
+            ]);
+        } catch (\Exception $e) {
+            Log::error('Interakt Tracking Failed', [
+                'message' => $e->getMessage()
+            ]);
+        }
+    }
 }
-
-

@@ -8,6 +8,7 @@ use App\Models\Invoice;
 use Yajra\DataTables\Facades\DataTables;
 use Illuminate\Support\Facades\DB;
 use Barryvdh\DomPDF\Facade\Pdf;
+use Illuminate\Support\Str;
 
 class InvoiceController extends Controller
 {
@@ -33,7 +34,7 @@ class InvoiceController extends Controller
             'sgst',
             'igst',
             'total_amount'
-        )->latest('inv_date');
+        )->latest('created_at');
 
         if ($request->from_date && $request->to_date) {
             $query->whereBetween('inv_date', [
@@ -47,7 +48,7 @@ class InvoiceController extends Controller
             ->addIndexColumn()
 
             ->addColumn('customer_name', function ($row) {
-                return $row->customer->first_name . ' ' . $row->customer->last_name;
+                return Str::title(strtolower($row->customer->full_name));
             })
 
             ->addColumn('customer_mobile', function ($row) {
@@ -72,8 +73,7 @@ class InvoiceController extends Controller
 
             ->filterColumn('customer_name', function ($query, $keyword) {
                 $query->whereHas('customer', function ($q) use ($keyword) {
-                    $q->where('first_name', 'like', "%{$keyword}%")
-                        ->orWhere('last_name', 'like', "%{$keyword}%")
+                    $q->where('full_name', 'like', "%{$keyword}%")
                         ->orWhere('mobile_number', 'like', "%{$keyword}%");
                 });
             })
@@ -84,49 +84,115 @@ class InvoiceController extends Controller
 
             ->addColumn('actions', function ($row) {
                 return '
-                    <div class="flex items-center gap-2">
-                        <!-- View -->
-                        <a href="' . route('admin.customers.show', $row->customer->id) . '#info" 
-                        class="text-blue-600 hover:text-blue-900" 
-                        title="View">
-                            <svg xmlns="http://www.w3.org/2000/svg" class="h-5 w-5"
-                                viewBox="0 0 20 20" fill="currentColor">
-                                <path d="M10 12a2 2 0 100-4 2 2 0 000 4z" />
-                                <path fill-rule="evenodd"
-                                    d="M.458 10C1.732 5.943 5.522 3 10 3s8.268 2.943 9.542 7c-1.274 4.057-5.064 7-9.542 7S1.732 14.057.458 10zM14 10a4 4 0 11-8 0 4 4 0 018 0z"
-                                    clip-rule="evenodd" />
-                            </svg>
-                        </a>
+                        <div class="flex items-center gap-2">
 
-                        <!-- Download -->
-                        <a href="' . route('admin.invoices.download', $row->id) . '" 
-                            class="text-green-600 hover:text-green-900" target="_blank" title="Download">
-                            <svg xmlns="http://www.w3.org/2000/svg" class="h-5 w-5"
-                                fill="none" viewBox="0 0 24 24" stroke="currentColor">
-                                <path stroke-linecap="round" stroke-linejoin="round"
-                                    stroke-width="2"
-                                    d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-4l-4 4m0 0l-4-4m4 4V4" />
-                            </svg>
-                        </a>
+                            <!-- View -->
+                            <a href="' . route('admin.customers.show', $row->customer->id) . '#info"
+                                class="group inline-flex items-center justify-center h-9 w-9 rounded-lg border border-blue-200 bg-blue-50 text-blue-600 hover:bg-blue-100 hover:border-blue-600 transition-all duration-200 shadow-sm"
+                                title="View">
 
-                        <!-- Delete -->
-                        <form action="' . route('admin.invoices.destroy', $row->id) . '" method="POST" class="inline">
-                            ' . csrf_field() . '
-                            ' . method_field('DELETE') . '
-                            <button type="button" 
-                                onclick="confirmDelete(\'' . $row->customer->first_name . ' ' . $row->customer->last_name . ' Invoice\', this.form)"
-                                class="text-red-600 hover:text-red-900" 
-                                title="Delete">
-                                <svg xmlns="http://www.w3.org/2000/svg" class="h-5 w-5"
-                                    viewBox="0 0 20 20" fill="currentColor">
-                                    <path fill-rule="evenodd"
-                                        d="M9 2a1 1 0 00-.894.553L7.382 4H4a1 1 0 000 2v10a2 2 0 002 2h8a2 2 0 002-2V6a1 1 0 100-2h-3.382l-.724-1.447A1 1 0 0011 2H9zM7 8a1 1 0 012 0v6a1 1 0 11-2 0V8zm5-1a1 1 0 00-1 1v6a1 1 0 102 0V8a1 1 0 00-1-1z"
-                                        clip-rule="evenodd" />
+                                <svg xmlns="http://www.w3.org/2000/svg"
+                                    class="h-5 w-5"
+                                    fill="none"
+                                    viewBox="0 0 24 24"
+                                    stroke="currentColor">
+
+                                    <path stroke-linecap="round"
+                                        stroke-linejoin="round"
+                                        stroke-width="2"
+                                        d="M15 12a3 3 0 11-6 0 3 3 0 016 0z" />
+
+                                    <path stroke-linecap="round"
+                                        stroke-linejoin="round"
+                                        stroke-width="2"
+                                        d="M2.458 12C3.732 7.943 7.523 5 12 5c4.478 0 8.268 2.943 9.542 7-1.274 4.057-5.064 7-9.542 7-4.477 0-8.268-2.943-9.542-7z" />
+
                                 </svg>
+                            </a>
+
+
+                            <!-- Download -->
+                            <a href="' . route('admin.invoices.download', $row->id) . '"
+                                class="group inline-flex items-center justify-center h-9 w-9 rounded-lg border border-green-200 bg-green-50 text-green-600 hover:bg-green-100 hover:border-green-600 transition-all duration-200 shadow-sm"
+                                target="_blank"
+                                title="Download">
+
+                                <svg xmlns="http://www.w3.org/2000/svg"
+                                    class="h-5 w-5"
+                                    fill="none"
+                                    viewBox="0 0 24 24"
+                                    stroke="currentColor">
+
+                                    <path stroke-linecap="round"
+                                        stroke-linejoin="round"
+                                        stroke-width="2"
+                                        d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-4l-4 4m0 0l-4-4m4 4V4" />
+
+                                </svg>
+                            </a>
+
+
+                             <!-- Refund -->
+                             <button type="button"
+                                onclick="openRefundModal(
+                                    \'' . $row->id . '\',
+                                    \'' . ($row->order->payment_id ?? '') . '\',
+                                    \'' . $row->total_amount . '\'
+                                )"
+                                class="group inline-flex items-center justify-center h-9 w-9 rounded-lg border border-purple-200 bg-purple-50 text-purple-600 hover:bg-purple-100 hover:border-purple-600 transition-all duration-200 shadow-sm"
+                                title="Refund">
+                                
+                                <svg xmlns="http://www.w3.org/2000/svg"
+                                    class="h-5 w-5"
+                                    fill="none"
+                                    viewBox="0 0 24 24"
+                                    stroke="currentColor">
+
+                                    <path stroke-linecap="round"
+                                        stroke-linejoin="round"
+                                        stroke-width="2"
+                                        d="M9 14l-4-4 4-4" />
+
+                                    <path stroke-linecap="round"
+                                        stroke-linejoin="round"
+                                        stroke-width="2"
+                                        d="M5 10h9a5 5 0 015 5v1" />
+
+                                </svg>
+
                             </button>
-                        </form>
-                    </div>
-                ';
+
+
+                            <!-- Delete -->
+                            <form action="' . route('admin.invoices.destroy', $row->id) . '"
+                                method="POST"
+                                class="inline">
+
+                                ' . csrf_field() . '
+                                ' . method_field('DELETE') . '
+
+                                <button type="button"
+                                    onclick="confirmDelete(\'' . addslashes($row->customer->full_name) . ' Invoice\', this.form)"
+                                    class="group inline-flex items-center justify-center h-9 w-9 rounded-lg border border-red-200 bg-red-50 text-red-600 hover:bg-red-100 hover:border-red-600 transition-all duration-200 shadow-sm"
+                                    title="Delete">
+
+                                    <svg xmlns="http://www.w3.org/2000/svg"
+                                        class="h-5 w-5"
+                                        fill="none"
+                                        viewBox="0 0 24 24"
+                                        stroke="currentColor">
+
+                                        <path stroke-linecap="round"
+                                            stroke-linejoin="round"
+                                            stroke-width="2"
+                                            d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16" />
+
+                                    </svg>
+                                </button>
+                            </form>
+
+                        </div>
+                    ';
             })
 
             ->rawColumns(['actions'])
@@ -155,7 +221,7 @@ class InvoiceController extends Controller
         $paymentLog = null;
 
         if ($order) {
-            $paymentLog = DB::table('razorpay_logs_entry')
+            $paymentLog = DB::table('razorpay_logs')
                 ->where('order_id', $order->id)
                 ->latest()
                 ->first();
@@ -168,29 +234,28 @@ class InvoiceController extends Controller
 
         $payment_mode = optional($paymentLog)->payment_mode ?? 'Online';
 
-        $payment_id = $paymentLog->reference_id
-            ?? $order->payment_id
+        $payment_id = $order->payment_id
             ?? 'N/A';
 
         $customer_state = strtoupper($customer->state ?? '');
         $is_gujarat = ($customer_state == 'GUJARAT');
 
-        $gov_amount = $service->service_gov_amount ?? 0;
+        // $gov_amount = $service->service_gov_amount ?? 0;
         $service_charges = $service->service_charges ?? 0;
 
         $gst_rate = 18;
 
-        if ($is_gujarat) {
-            $cgst = round($service_charges * ($gst_rate / 2) / 100, 2);
-            $sgst = round($service_charges * ($gst_rate / 2) / 100, 2);
-            $igst = 0;
-        } else {
-            $cgst = 0;
-            $sgst = 0;
-            $igst = round($service_charges * ($gst_rate / 100), 2);
-        }
+        // if ($is_gujarat) {
+        //     $cgst = round($service_charges * ($gst_rate / 2) / 100, 2);
+        //     $sgst = round($service_charges * ($gst_rate / 2) / 100, 2);
+        //     $igst = 0;
+        // } else {
+        //     $cgst = 0;
+        //     $sgst = 0;
+        //     $igst = round($service_charges * ($gst_rate / 100), 2);
+        // }
 
-        $grand_total = $gov_amount + $service_charges + $cgst + $sgst + $igst;
+        // $grand_total = $gov_amount + $service_charges + $cgst + $sgst + $igst;
 
         $pdf = Pdf::loadView('invoice.passport_invoice', [
             'customer'        => $customer,
@@ -199,12 +264,12 @@ class InvoiceController extends Controller
             'payment_amount'  => $payment_amount,
             'payment_mode'    => $payment_mode,
             'payment_id'      => $payment_id,
-            'gov_amount'      => $gov_amount,
+            'net_amount'      => $invoice->net_amount,
             'service_charges' => $service_charges,
-            'cgst'            => $cgst,
-            'sgst'            => $sgst,
-            'igst'            => $igst,
-            'grand_total'     => $grand_total,
+            'cgst'            => $invoice->cgst,
+            'sgst'            => $invoice->sgst,
+            'igst'            => $invoice->igst,
+            'grand_total'     => $invoice->total_amount,
             'is_gujarat'      => $is_gujarat,
             'gst_rate'        => $gst_rate,
         ]);
@@ -250,15 +315,12 @@ class InvoiceController extends Controller
             ->addIndexColumn()
 
             ->addColumn('customer_name', function ($row) {
-                $firstName = $row->customer->first_name ?? '';
-                $lastName  = $row->customer->last_name ?? '';
+                $fullName = $row->customer->full_name ?? '';
                 $email     = $row->customer->email ?? '';
-
-                $fullName = trim($firstName . ' ' . $lastName);
 
                 return '
                     <div>
-                        <div class="font-semibold text-gray-900">' . ($fullName ?: '-') . '</div>
+                        <div class="font-semibold text-gray-900">' . (Str::title(strtolower($fullName)) ?: '-') . '</div>
                         <div class="text-xs text-gray-500">' . $email . '</div>
                     </div>
                 ';
@@ -310,8 +372,7 @@ class InvoiceController extends Controller
 
             ->filterColumn('customer_name', function ($query, $keyword) {
                 $query->whereHas('customer', function ($q) use ($keyword) {
-                    $q->where('first_name', 'like', "%{$keyword}%")
-                        ->orWhere('last_name', 'like', "%{$keyword}%")
+                    $q->where('full_name', 'like', "%{$keyword}%")
                         ->orWhere('email', 'like', "%{$keyword}%")
                         ->orWhere('mobile_number', 'like', "%{$keyword}%");
                 });

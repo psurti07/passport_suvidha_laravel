@@ -39,16 +39,45 @@ class InitSiteOptions extends Command
     public function handle()
     {
         $keys = [
+            // SMS
+            'sms-user-name',
+            'sms-password',
             'sms-sender-id',
+
+            // Facebook
             'facebook-domain-verification-id',
             'facebook-pixel-key',
             'facebook-access-token',
             'facebook-event-name',
             'facebook-event-id',
-            'whatsapp-remarketing-campaign',
-            'whatsapp-get-offer-campaign',
-            'whatsapp-payment-success-campaign',
-            'whatsapp-username-password-campaign',
+
+            // Interakt
+            'interakt-key',
+            'interakt-template-name',
+            'interakt-media-url',
+
+            'interakt-appointment-key',
+            'interakt-appointment-template-name',
+            'interakt-appointment-media-url',
+
+            'interakt-regional-appointment-key',
+            'interakt-regional-appointment-template-name',
+            'interakt-regional-appointment-media-url',
+
+            'interakt-details-verification-key',
+            'interakt-details-verification-template-name',
+            'interakt-details-verification-media-url',
+
+            'interakt-verification-ohk-key',
+            'interakt-verification-ohk-template-name',
+            'interakt-verification-ohk-media-url',
+
+            // RCS
+            'rcs-user-id',
+            'rcs-api-key',
+            'rcs-template-id',
+
+            // Other Messages
             'customer-message',
             'welcome-message'
         ];

@@ -7,6 +7,7 @@ use Illuminate\Http\Request;
 use App\Models\ApplicationProgress;
 use Yajra\DataTables\Facades\DataTables;
 use App\Models\ApplicationStatus;
+use Illuminate\Support\Str;
 
 class ApplicationStatusController extends Controller
 {
@@ -16,36 +17,80 @@ class ApplicationStatusController extends Controller
         return view('admin.application-status.index', compact('statuses'));
     }
 
-    public function new()
+    public function verification()
     {
         $statuses = ApplicationStatus::orderBy('priority_no')->get();
 
         return view('admin.application-status.index', [
             'statuses' => $statuses,
-            'type' => 'new',
-            'title' => 'NEW'
+            'type' => 'verification',
+            'title' => 'VERIFICATION'
         ]);
     }
 
-    public function current()
+    public function appointment()
     {
         $statuses = ApplicationStatus::orderBy('priority_no')->get();
 
         return view('admin.application-status.index', [
             'statuses' => $statuses,
-            'type' => 'current',
-            'title' => 'CURRENT'
+            'type' => 'appointment',
+            'title' => 'APPOINTMENT'
         ]);
     }
 
-    public function completed()
+    public function success()
     {
         $statuses = ApplicationStatus::orderBy('priority_no')->get();
 
         return view('admin.application-status.index', [
             'statuses' => $statuses,
-            'type' => 'completed',
-            'title' => 'COMPLETED'
+            'type' => 'success',
+            'title' => 'SUCCESS'
+        ]);
+    }
+
+    public function failed()
+    {
+        $statuses = ApplicationStatus::orderBy('priority_no')->get();
+
+        return view('admin.application-status.index', [
+            'statuses' => $statuses,
+            'type' => 'failed',
+            'title' => 'FAILED'
+        ]);
+    }
+
+    public function insufficient()
+    {
+        $statuses = ApplicationStatus::orderBy('priority_no')->get();
+
+        return view('admin.application-status.index', [
+            'statuses' => $statuses,
+            'type' => 'insufficient',
+            'title' => 'INSUFFICIENT'
+        ]);
+    }
+
+    public function refund()
+    {
+        $statuses = ApplicationStatus::orderBy('priority_no')->get();
+
+        return view('admin.application-status.index', [
+            'statuses' => $statuses,
+            'type' => 'refund',
+            'title' => 'REFUND'
+        ]);
+    }
+
+    public function passportReceived()
+    {
+        $statuses = ApplicationStatus::orderBy('priority_no')->get();
+
+        return view('admin.application-status.index', [
+            'statuses' => $statuses,
+            'type' => 'passport_received',
+            'title' => 'PAAPORT RECEIVED'
         ]);
     }
 
@@ -68,32 +113,45 @@ class ApplicationStatusController extends Controller
             $query->where('status_id', $request->status);
         }
 
-        if ($request->type == 'new') {
+        if ($request->type == 'verification') {
             $query->whereHas('status', function ($q) {
-                $q->where('status_name', 'Documents Submitted');
+                $q->where('slug', 'verification_ohk');
             });
         }
 
-        if ($request->type == 'current') {
+        if ($request->type == 'appointment') {
             $query->whereHas('status', function ($q) {
-                $q->whereIn('status_name', [
-                    'In Process',
-                    'Details Verification',
-                    'Appointment Scheduled',
-                    'Appointment Rescheduled 1',
-                    'Appointment Rescheduled 2',
-                    'Appointment Rescheduled 3'
-                ]);
+                $q->where('slug', 'appointment_scheduled');
             });
         }
 
-        if ($request->type == 'completed') {
+        if ($request->type == 'success') {
             $query->whereHas('status', function ($q) {
-                $q->whereIn('status_name', [
-                    'POV Success',
-                    'POV Failed',
-                    'POV Insufficient Documents'
-                ]);
+                $q->where('slug', 'pov_success');
+            });
+        }
+
+        if ($request->type == 'failed') {
+            $query->whereHas('status', function ($q) {
+                $q->where('slug', 'pov_failed');
+            });
+        }
+
+        if ($request->type == 'insufficient') {
+            $query->whereHas('status', function ($q) {
+                $q->where('slug', 'pov_insufficient_documents');
+            });
+        }
+
+        if ($request->type == 'refund') {
+            $query->whereHas('status', function ($q) {
+                $q->where('slug', 'refunded');
+            });
+        }
+
+        if ($request->type == 'passport_received') {
+            $query->whereHas('status', function ($q) {
+                $q->where('slug', 'passport_received');
             });
         }
 
@@ -102,7 +160,7 @@ class ApplicationStatusController extends Controller
             ->addIndexColumn()
 
             ->addColumn('customer_name', function ($row) {
-                return $row->customer->first_name . ' ' . $row->customer->last_name;
+                return Str::title(strtolower($row->customer->full_name));
             })
 
             ->addColumn('customer_mobile', function ($row) {
@@ -118,7 +176,7 @@ class ApplicationStatusController extends Controller
                 $status = $row->status->status_name ?? 'N/A';
                 $color = $row->status->colorclass ?? 'gray';
 
-                return '<span class="px-2 py-1 text-xs rounded bg-' . $color . '-100 text-' . $color . '-800">'
+                return '<span class="px-3 py-1 font-bold text-xs rounded bg-' . $color . '-100 text-' . $color . '-800">'
                     . $status .
                     '</span>';
             })
@@ -137,8 +195,7 @@ class ApplicationStatusController extends Controller
 
             ->filterColumn('customer_name', function ($query, $keyword) {
                 $query->whereHas('customer', function ($q) use ($keyword) {
-                    $q->where('first_name', 'like', "%{$keyword}%")
-                        ->orWhere('last_name', 'like', "%{$keyword}%");
+                    $q->where('full_name', 'like', "%{$keyword}%");
                 });
             })
 
@@ -167,15 +224,16 @@ class ApplicationStatusController extends Controller
             ->addColumn('actions', function ($row) {
                 return '
                     <a href="' . route('admin.customers.show', $row->customer->id) . '#application-process" 
-                    class="text-blue-600 hover:text-blue-900" 
+                    class="group inline-flex items-center justify-center h-9 w-9 rounded-lg border border-blue-200 bg-blue-50 text-blue-600 hover:bg-blue-100 hover:border-blue-600 transition-all duration-200 shadow-sm" 
                     title="View">
                         <svg xmlns="http://www.w3.org/2000/svg" class="h-5 w-5"
-                            viewBox="0 0 20 20" fill="currentColor">
-                            <path d="M10 12a2 2 0 100-4 2 2 0 000 4z" />
-                            <path fill-rule="evenodd"
-                                d="M.458 10C1.732 5.943 5.522 3 10 3s8.268 2.943 9.542 7c-1.274 4.057-5.064 7-9.542 7S1.732 14.057.458 10zM14 10a4 4 0 11-8 0 4 4 0 018 0z"
-                                clip-rule="evenodd" />
-                        </svg>
+                                fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                                <path stroke-linecap="round" stroke-linejoin="round"
+                                    stroke-width="2" d="M15 12a3 3 0 11-6 0 3 3 0 016 0z" />
+                                <path stroke-linecap="round" stroke-linejoin="round"
+                                    stroke-width="2"
+                                    d="M2.458 12C3.732 7.943 7.523 5 12 5c4.478 0 8.268 2.943 9.542 7-1.274 4.057-5.064 7-9.542 7-4.477 0-8.268-2.943-9.542-7z" />
+                            </svg>
                     </a>
                 ';
             })

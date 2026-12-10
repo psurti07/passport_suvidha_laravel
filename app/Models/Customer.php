@@ -19,20 +19,45 @@ class Customer extends Authenticatable
 
     protected $fillable = [
         'service_id',
-        'first_name',
-        'last_name',
+        'full_name',
         'mobile_number',
         'email',
+        'fbclid',
+
+        'father_name',
+        'mother_name',
+        'marital_status',
+        'spouse_name',
+
+        'emergency_contact_name',
+        'emergency_contact_mobile',
+        'emergency_contact_email',
+
         'address',
         'pin_code',
+        'police_station_name',
         'city',
         'state',
+
+        'is_address_permanent',
+        'permanent_address',
+        'permanent_pin_code',
+        'permanent_city',
+        'permanent_state',
+
         'gender',
         'date_of_birth',
-        'place_of_birth',
+        'birth_city',
+        'birth_state',
+        'birth_district',
+        'education_qualification',
+        'is_ps_gov_emp',
+        'employment_type',
+        'organisation_name',
         'nationality',
-        'is_paid',
         'registration_step',
+        'is_paid',
+        'payment_date',
         'is_active',
         'is_dnd',
     ];
@@ -45,21 +70,22 @@ class Customer extends Authenticatable
     protected $casts = [
         'date_of_birth' => 'date',
         'is_paid' => 'boolean',
+        'is_ps_gov_emp' => 'boolean',
         'is_active' => 'boolean',
         'is_dnd' => 'boolean',
         'registration_step' => 'integer',
         'service_id' => 'integer',
+        'payment_date' => 'datetime',
         'created_at' => 'datetime',
         'updated_at' => 'datetime',
         'deleted_at' => 'datetime',
     ];
 
-    // Get full name attribute
-    public function getFullNameAttribute()
-    {
-        return "{$this->first_name} {$this->last_name}";
-    }
-    
+    // public function getFullNameAttribute()
+    // {
+    //     return "{$this->full_name}";
+    // }
+
     // Relationships
     public function service(): BelongsTo
     {
@@ -74,6 +100,12 @@ class Customer extends Authenticatable
     public function applicationProgress(): HasMany
     {
         return $this->hasMany(ApplicationProgress::class);
+    }
+
+    public function latestApplicationProgress()
+    {
+        return $this->hasOne(ApplicationProgress::class)
+            ->latestOfMany('id');
     }
 
     public function applicationDocuments(): HasMany
@@ -106,35 +138,90 @@ class Customer extends Authenticatable
         return $this->hasOne(ApplicationOrder::class);
     }
 
-    public static function getDashboardData($type = null, $paid = null, $service = null)
+    public function fbadsentry()
     {
+        return $this->hasMany(FbAdsEntry::class);
+    }
+    // public static function getDashboardData($type = null, $paid = null)
+    // {
+    //     $query = DB::table('customers')
+    //         ->join('services', 'customers.service_id', '=', 'services.id')
+    //         ->selectRaw('
+    //             YEAR(customers.created_at) as recyear,
+    //             MONTH(customers.created_at) as recmonth,
+    //             DAY(customers.created_at) as recday,
+    //             COUNT(customers.id) as totaluser
+    //         ')
+    //         ->whereNull('customers.deleted_at');
+
+    //     if ($type == 'normal') {
+    //         $query->whereIn('services.service_code', ['NP36', 'NP60']);
+    //     }
+
+    //     if ($type == 'tatkal') {
+    //         $query->whereIn('services.service_code', ['TP36', 'TP60']);
+    //     }
+
+    //     if (!is_null($paid)) {
+    //         $query->where('customers.is_paid', $paid);
+    //     }
+
+    //     return $query->groupByRaw('YEAR(customers.created_at), MONTH(customers.created_at), DAY(customers.created_at)')
+    //         ->orderByRaw('YEAR(customers.created_at) DESC, MONTH(customers.created_at) DESC, DAY(customers.created_at) DESC')
+    //         ->limit(10)
+    //         ->get();
+    // }
+
+    public static function getDashboardData($type = null, $paid = null)
+    {
+        $date = ($paid == 1) ? 'customers.payment_date' : 'customers.created_at';
+
         $query = DB::table('customers')
             ->join('services', 'customers.service_id', '=', 'services.id')
-            ->selectRaw('YEAR(customers.created_at) as recyear,
-                        MONTH(customers.created_at) as recmonth,
-                        DAY(customers.created_at) as recday,
-                        COUNT(customers.id) as totaluser')
+            ->selectRaw("
+            YEAR($date) as recyear,
+            MONTH($date) as recmonth,
+            DAY($date) as recday,
+            COUNT(customers.id) as totaluser
+        ")
             ->whereNull('customers.deleted_at');
 
-        if ($type) {
-            if ($type == 'normal') {
-                $query->where('services.service_name', 'like', '%Normal%');
-            } elseif ($type == 'tatkal') {
-                $query->where('services.service_name', 'like', '%Tatkal%');
-            }
+        if ($type == 'normal') {
+            $query->whereIn('services.service_code', ['NP36', 'NP60']);
+        }
+
+        if ($type == 'tatkal') {
+            $query->whereIn('services.service_code', ['TP36', 'TP60']);
+        }
+
+        if ($type == 'reissue') {
+            $query->whereIn('services.service_code', ['RP36', 'RP60']);
         }
 
         if (!is_null($paid)) {
             $query->where('customers.is_paid', $paid);
         }
 
-        if ($service) {
-            $query->where('services.service_code', $service);
+        if ($paid == 1) {
+            $query->whereNotNull('customers.payment_date');
         }
 
-        return $query->groupByRaw('YEAR(customers.created_at), MONTH(customers.created_at), DAY(customers.created_at)')
-            ->orderByRaw('YEAR(customers.created_at) desc, MONTH(customers.created_at) desc, DAY(customers.created_at) desc')
+        return $query->groupByRaw("
+            YEAR($date),
+            MONTH($date),
+            DAY($date)
+        ")
+            ->orderByRaw("
+            YEAR($date) DESC,
+            MONTH($date) DESC,
+            DAY($date) DESC
+        ")
             ->limit(10)
             ->get();
+    }
+
+    public function passportAccount()
+    {
+        return $this->hasOne(PassportAccount::class);
     }
 }

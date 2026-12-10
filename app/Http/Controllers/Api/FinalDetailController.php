@@ -33,6 +33,7 @@ class FinalDetailController extends Controller
                 'file_name' => 'Application_Summary.pdf',
                 'upload_date' => $finalDetail->upload_date,
                 'is_approved' => $finalDetail->is_approved,
+                'status' => $finalDetail->status,
                 'approved_date' => $finalDetail->approved_date,
                 'customer_details' => [
                     'name' => $customer->full_name,
@@ -50,48 +51,72 @@ class FinalDetailController extends Controller
     /**
      * Preview the application summary PDF
      */
-    public function preview()
-    {
-        $customer = Auth::guard('customer')->user();
-        $finalDetail = FinalDetail::where('customer_id', $customer->id)
-            ->latest()
-            ->first();
-        
-        if (!$finalDetail) {
-            return response()->json(['message' => 'No application summary found'], 404);
-        }
+public function preview()
+{
+    $customer = Auth::guard('customer')->user();
 
-        $filePath = storage_path('app/public/' . $finalDetail->file_path);
-        
-        if (!file_exists($filePath)) {
-            return response()->json(['message' => 'File not found'], 404);
-        }
+    $finalDetail = FinalDetail::where('customer_id', $customer->id)
+        ->latest()
+        ->first();
 
-        return response()->file($filePath);
+    if (!$finalDetail) {
+        return response()->json([
+            'message' => 'No application summary found'
+        ], 404);
     }
+
+    $filePath = storage_path('app/public/' . $finalDetail->file_path);
+
+    if (!file_exists($filePath)) {
+        return response()->json([
+            'message' => 'File not found'
+        ], 404);
+    }
+
+    $mimeType = mime_content_type($filePath);
+
+    return response()->file($filePath, [
+        'Content-Type' => $mimeType,
+    ]);
+}
 
     /**
      * Download the application summary PDF
      */
-    public function download()
-    {
-        $customer = Auth::guard('customer')->user();
-        $finalDetail = FinalDetail::where('customer_id', $customer->id)
-            ->latest()
-            ->first();
-        
-        if (!$finalDetail) {
-            return response()->json(['message' => 'No application summary found'], 404);
-        }
+public function download()
+{
+    $customer = Auth::guard('customer')->user();
 
-        $filePath = storage_path('app/public/' . $finalDetail->file_path);
-        
-        if (!file_exists($filePath)) {
-            return response()->json(['message' => 'File not found'], 404);
-        }
+    $finalDetail = FinalDetail::where('customer_id', $customer->id)
+        ->latest()
+        ->first();
 
-        return response()->download($filePath, 'Application_Summary.pdf');
+    if (!$finalDetail) {
+        return response()->json([
+            'message' => 'No application summary found'
+        ], 404);
     }
+
+    $filePath = storage_path('app/public/' . $finalDetail->file_path);
+
+    if (!file_exists($filePath)) {
+        return response()->json([
+            'message' => 'File not found'
+        ], 404);
+    }
+
+    $mimeType = mime_content_type($filePath);
+
+    $extension = pathinfo($filePath, PATHINFO_EXTENSION);
+
+    return response()->download(
+        $filePath,
+        'Application_Summary.' . $extension,
+        [
+            'Content-Type' => $mimeType,
+        ]
+    );
+}
 
     /**
      * Verify application summary
@@ -114,6 +139,7 @@ class FinalDetailController extends Controller
         if ($request->is_verified) {
             $finalDetail->update([
                 'is_approved' => true,
+                'status' => 'approved',
                 'approved_date' => now(),
                 'approved_by' => $customer->id,
                 'approved_by_role' => 'customer'
@@ -123,6 +149,7 @@ class FinalDetailController extends Controller
                 'message' => 'Application verified successfully',
                 'data' => [
                     'is_approved' => true,
+                    'status' => $finalDetail->status,
                     'approved_date' => $finalDetail->approved_date
                 ]
             ]);
@@ -131,7 +158,8 @@ class FinalDetailController extends Controller
         return response()->json([
             'message' => 'Application verification required',
             'data' => [
-                'is_approved' => false
+                'is_approved' => false,
+                'status' => $finalDetail->status,
             ]
         ], 422);
     }

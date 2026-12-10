@@ -19,31 +19,44 @@ return [
         'secret' => env('MAILGUN_SECRET'),
         'endpoint' => env('MAILGUN_ENDPOINT', 'api.mailgun.net'),
     ],
- 
+
     'postmark' => [
         'token' => env('POSTMARK_TOKEN'),
     ],
- 
+
     'ses' => [
         'key' => env('AWS_ACCESS_KEY_ID'),
         'secret' => env('AWS_SECRET_ACCESS_KEY'),
         'region' => env('AWS_DEFAULT_REGION', 'us-east-1'),
-    ],
-   
-    'sms' => [
-        'username' => env('SMS_API_USERNAME'),
-        'password' => env('SMS_API_PASSWORD'),
-        'sender_id' => env('SMS_API_SENDER_ID'),
     ],
 
     'app' => [
         'env' => env('APP_ENV'),
         'url' => env('APP_URL'),
         'ngrok_url' => env('NGROK_URL'),
+        'frontend_url' => env('FRONTEND_URL'),
     ],
-    
+
     'testnumbers' => [
-        'number' => env('TEST_NUMBERS'),
+        'test_numbers' => env('TEST_NUMBERS'),
+    ],
+
+    'sms' => [
+        'test_mode' => env('SMS_TEST_MODE', false),
+    ],
+
+    'interakt' => [
+        'test_mode' => env('INTERAKT_TEST_MODE', false),
+    ],
+
+    'rcs' => [
+        'test_mode' => env('RCS_TEST_MODE', false),
+    ],
+
+    'brevo' => [
+        'api_key'      => env('BREVO_API_KEY'),
+        'sender_name'  => env('BREVO_SENDER_NAME'),
+        'sender_email' => env('BREVO_SENDER_EMAIL'),
     ],
 
     'razorpay' => [
@@ -57,11 +70,27 @@ return [
         'key' => env('CASHFREE_KEY'),
         'secret' => env('CASHFREE_SECRET')
     ],
- 
-    'zaakpay' => [
-        'mode' =>env('ZAAKPAY_MODE'),
-        'merchant_identifier' => env('ZAAKPAY_MERCHANT_IDENTIFIER'),
-        'secret_key' => env('ZAAKPAY_SECRET_KEY')
+
+    'phonepe' => [
+        'mode' => env('PHONEPE_MODE', 'test'),
+        'id' => env('PHONEPE_ID'),
+        'secret' => env('PHONEPE_SECRET'),
+        'version' => env('PHONEPE_CLIENT_VERSION'),
+    ],
+
+    'payu' => [
+        'mode' => env('PAYU_MODE', 'test'),
+        'key' => env('PAYU_KEY'),
+        'salt' => env('PAYU_SALT'),
+    ],
+
+    'interkt' => [
+        'key' => env('INTERAKT_API_KEY'),
+        'url' => env('INTERAKT_BASE_URL')
+    ],
+
+    'login_short_link' => [
+        'url' => env('LOGIN_SHORT_LINK'),
     ],
 
 ];

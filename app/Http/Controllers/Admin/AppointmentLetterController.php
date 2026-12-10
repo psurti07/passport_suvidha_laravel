@@ -5,18 +5,16 @@ namespace App\Http\Controllers\Admin;
 use App\Http\Controllers\Controller;
 use App\Models\AppointmentLetter;
 use App\Models\Customer;
+use App\Models\ApplicationProgress;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\Storage;
 use Yajra\DataTables\Facades\DataTables;
+use Illuminate\Support\Str;
 
 class AppointmentLetterController extends Controller
 {
-    /**
-     * Display a listing of appointment letters.
-     *
-     * @return \Illuminate\Http\Response
-     */
+
     public function index()
     {
         return view('admin.appointment-letters.index');
@@ -27,34 +25,65 @@ class AppointmentLetterController extends Controller
         $from = $request->from_date ?? now()->subDays(1)->format('Y-m-d');
         $to   = $request->to_date ?? now()->format('Y-m-d');
 
-        $query = AppointmentLetter::with('customer', 'uploader')->select([
-            'appointment_letters.id',
-            'appointment_letters.customer_id',
-            'appointment_letters.upload_date',
-            'appointment_letters.appointment_date',
-            'appointment_letters.appointment_time',
-            'appointment_letters.uploaded_by',
-        ])
+        $query = AppointmentLetter::with('customer', 'uploader')
+            ->select([
+                'id',
+                'customer_id',
+                'upload_date',
+                'appointment_date',
+                'appointment_time',
+                'uploaded_by',
+            ])
+            ->addSelect([
+                'application_status' => ApplicationProgress::query()
+                    ->join(
+                        'application_statuses as ast',
+                        'ast.id',
+                        '=',
+                        'application_progress.status_id'
+                    )
+                    ->select('ast.status_name')
+                    ->whereColumn(
+                        'application_progress.customer_id',
+                        'appointment_letters.customer_id'
+                    )
+                    ->whereNull('application_progress.deleted_at')
+                    ->orderByDesc('application_progress.status_date')
+                    ->orderByDesc('application_progress.id')
+                    ->limit(1),
 
-            ->whereBetween('appointment_letters.upload_date', [
+                'application_status_color' => ApplicationProgress::query()
+                    ->join(
+                        'application_statuses as ast',
+                        'ast.id',
+                        '=',
+                        'application_progress.status_id'
+                    )
+                    ->select('ast.colorclass')
+                    ->whereColumn(
+                        'application_progress.customer_id',
+                        'appointment_letters.customer_id'
+                    )
+                    ->whereNull('application_progress.deleted_at')
+                    ->orderByDesc('application_progress.status_date')
+                    ->orderByDesc('application_progress.id')
+                    ->limit(1),
+            ])
+            ->whereBetween('appointment_date', [
                 $from . ' 00:00:00',
-                $to . ' 23:59:59'
+                $to . ' 23:59:59',
             ]);
-
         return DataTables::of($query)
 
             ->addIndexColumn()
 
             ->addColumn('customer_name', function ($row) {
-                $firstName = $row->customer->first_name ?? '';
-                $lastName  = $row->customer->last_name ?? '';
+                $fullName = $row->customer->full_name ?? '';
                 $email     = $row->customer->email ?? '';
-
-                $fullName = trim($firstName . ' ' . $lastName);
 
                 return '
                     <div>
-                        <div class="font-semibold text-gray-900">' . ($fullName ?: '-') . '</div>
+                        <div class="font-semibold text-gray-900">' . (Str::title(strtolower($fullName))  ?: '-') . '</div>
                         <div class="text-xs text-gray-500">' . $email . '</div>
                     </div>
                 ';
@@ -83,10 +112,21 @@ class AppointmentLetterController extends Controller
                 return $row->uploader->name ?? 'System';
             })
 
+            ->addColumn('application_status', function ($row) {
+                if (!$row->application_status) {
+                    return '-';
+                }
+
+                $color = getStatusColor($row->application_status_color ?? 'gray');
+
+                return '<span class="inline-flex items-center px-3 py-1 font-bold rounded text-xs ' .
+                    e($color['tailwind'] ?? 'bg-gray-100 text-gray-600') .
+                    '">' . e($row->application_status) . '</span>';
+            })
+
             ->filterColumn('customer_name', function ($query, $keyword) {
                 $query->whereHas('customer', function ($q) use ($keyword) {
-                    $q->where('first_name', 'like', "%{$keyword}%")
-                        ->orWhere('last_name', 'like', "%{$keyword}%")
+                    $q->where('full_name', 'like', "%{$keyword}%")
                         ->orWhere('email', 'like', "%{$keyword}%")
                         ->orWhere('mobile_number', 'like', "%{$keyword}%");
                 });
@@ -104,7 +144,7 @@ class AppointmentLetterController extends Controller
                     
                         <!-- Preview -->
                         <a href="' . route('admin.appointment-letters.preview', $row->id) . '" 
-                            class="text-blue-600 hover:text-blue-900" target="_blank" title="Preview">
+                            class="group inline-flex items-center justify-center h-9 w-9 rounded-lg border border-blue-200 bg-blue-50 text-blue-600 hover:bg-blue-100 hover:border-blue-600 transition-all duration-200 shadow-sm" target="_blank" title="Preview">
                             <svg xmlns="http://www.w3.org/2000/svg" class="h-5 w-5"
                                 fill="none" viewBox="0 0 24 24" stroke="currentColor">
                                 <path stroke-linecap="round" stroke-linejoin="round"
@@ -117,7 +157,7 @@ class AppointmentLetterController extends Controller
 
                         <!-- Edit -->
                         <a href="' . route('admin.appointment-letters.edit', $row->id) . '" 
-                            class="text-yellow-600 hover:text-yellow-900" title="Edit">
+                            class="group inline-flex items-center justify-center h-9 w-9 rounded-lg border border-yellow-200 bg-yellow-50 text-yellow-600 hover:bg-yellow-100 hover:border-yellow-600 transition-all duration-200 shadow-sm" title="Edit">
                             <svg xmlns="http://www.w3.org/2000/svg" class="h-5 w-5"
                                 fill="none" viewBox="0 0 24 24" stroke="currentColor">
                                 <path stroke-linecap="round" stroke-linejoin="round"
@@ -128,7 +168,7 @@ class AppointmentLetterController extends Controller
 
                         <!-- Download -->
                         <a href="' . route('admin.appointment-letters.download', $row->id) . '" 
-                            class="text-green-600 hover:text-green-900" title="Download">
+                            class="group inline-flex items-center justify-center h-9 w-9 rounded-lg border border-green-200 bg-green-50 text-green-600 hover:bg-green-100 hover:border-green-600 transition-all duration-200 shadow-sm" title="Download">
                             <svg xmlns="http://www.w3.org/2000/svg" class="h-5 w-5"
                                 fill="none" viewBox="0 0 24 24" stroke="currentColor">
                                 <path stroke-linecap="round" stroke-linejoin="round"
@@ -142,8 +182,8 @@ class AppointmentLetterController extends Controller
                             ' . csrf_field() . '
                             ' . method_field('DELETE') . '
                             <button type="button" 
-                                onclick="confirmDelete(\'' . $row->customer->first_name . ' Appointment Letter\', this.form)"
-                                class="text-red-600 hover:text-red-900" 
+                                onclick="confirmDelete(\'' . $row->customer->full_name . ' Appointment Letter\', this.form)"
+                                class="group inline-flex items-center justify-center h-9 w-9 rounded-lg border border-red-200 bg-red-50 text-red-600 hover:bg-red-100 hover:border-red-600 transition-all duration-200 shadow-sm" 
                                 title="Delete">
                                 <svg xmlns="http://www.w3.org/2000/svg" class="h-5 w-5"
                                     fill="none" viewBox="0 0 24 24" stroke="currentColor">
@@ -157,28 +197,21 @@ class AppointmentLetterController extends Controller
                 ';
             })
 
-            ->rawColumns(['customer_name', 'actions'])
+            ->rawColumns([
+                'customer_name',
+                'actions',
+                'application_status'
+            ])
 
             ->make(true);
     }
 
-    /**
-     * Show the form for creating a new appointment letter.
-     *
-     * @return \Illuminate\Http\Response
-     */
     public function create()
     {
-        $customers = Customer::orderBy('first_name')->get();
+        $customers = Customer::orderBy('full_name')->get();
         return view('admin.appointment-letters.create', compact('customers'));
     }
 
-    /**
-     * Store a newly created appointment letter in storage.
-     *
-     * @param  \Illuminate\Http\Request  $request
-     * @return \Illuminate\Http\Response
-     */
     public function store(Request $request)
     {
         $request->validate([
@@ -205,37 +238,18 @@ class AppointmentLetterController extends Controller
             ->with('success', 'Appointment letter uploaded successfully.');
     }
 
-    /**
-     * Display the specified appointment letter.
-     *
-     * @param  \App\Models\AppointmentLetter  $appointmentLetter
-     * @return \Illuminate\Http\Response
-     */
     public function show(AppointmentLetter $appointmentLetter)
     {
         $appointmentLetter->load(['customer', 'uploader']);
         return view('admin.appointment-letters.show', compact('appointmentLetter'));
     }
 
-    /**
-     * Show the form for editing the specified appointment letter.
-     *
-     * @param  \App\Models\AppointmentLetter  $appointmentLetter
-     * @return \Illuminate\Http\Response
-     */
     public function edit(AppointmentLetter $appointmentLetter)
     {
-        $customers = Customer::orderBy('first_name')->get();
+        $customers = Customer::orderBy('full_name')->get();
         return view('admin.appointment-letters.edit', compact('appointmentLetter', 'customers'));
     }
 
-    /**
-     * Update the specified appointment letter in storage.
-     *
-     * @param  \Illuminate\Http\Request  $request
-     * @param  \App\Models\AppointmentLetter  $appointmentLetter
-     * @return \Illuminate\Http\Response
-     */
     public function update(Request $request, AppointmentLetter $appointmentLetter)
     {
         $request->validate([
@@ -245,19 +259,15 @@ class AppointmentLetterController extends Controller
             'appointment_time' => 'required',
         ]);
 
-        // Update customer ID
         $appointmentLetter->customer_id = $request->customer_id;
         $appointmentLetter->appointment_date = $request->appointment_date;
         $appointmentLetter->appointment_time = $request->appointment_time;
 
-        // Update file if provided
         if ($request->hasFile('appointment_letter')) {
-            // Delete old file
             if (Storage::disk('public')->exists($appointmentLetter->file_path)) {
                 Storage::disk('public')->delete($appointmentLetter->file_path);
             }
 
-            // Upload new file
             $file = $request->file('appointment_letter');
             $fileName = time() . '_' . $file->getClientOriginalName();
             $filePath = $file->storeAs('appointment_letters', $fileName, 'public');
@@ -273,32 +283,29 @@ class AppointmentLetterController extends Controller
             ->with('success', 'Appointment letter updated successfully.');
     }
 
-    /**
-     * Remove the specified appointment letter from storage.
-     *
-     * @param  \App\Models\AppointmentLetter  $appointmentLetter
-     * @return \Illuminate\Http\Response
-     */
     public function destroy(AppointmentLetter $appointmentLetter)
     {
-        // Delete the associated file
-        // if (Storage::disk('public')->exists($appointmentLetter->file_path)) {
-        //     Storage::disk('public')->delete($appointmentLetter->file_path);
-        // }
+        $isUsed = ApplicationProgress::where('file_type', 'appointment_letters')
+            ->where('file', $appointmentLetter->id)
+            ->exists();
 
-        // Delete the record
+        if ($isUsed) {
+            return back()->with(
+                'error',
+                'Please delete the related application progress entry first.'
+            );
+        }
+
+        if (Storage::disk('public')->exists($appointmentLetter->file_path)) {
+            Storage::disk('public')->delete($appointmentLetter->file_path);
+        }
+
         $appointmentLetter->delete();
 
         return redirect()->route('admin.appointment-letters.index')
             ->with('success', 'Appointment letter deleted successfully.');
     }
 
-    /**
-     * Download the appointment letter file.
-     *
-     * @param  \App\Models\AppointmentLetter  $appointmentLetter
-     * @return \Illuminate\Http\Response
-     */
     public function download(AppointmentLetter $appointmentLetter)
     {
         if (!Storage::disk('public')->exists($appointmentLetter->file_path)) {
@@ -311,12 +318,6 @@ class AppointmentLetterController extends Controller
         return response()->download($fullPath, $fileName);
     }
 
-    /**
-     * Preview the appointment letter file.
-     *
-     * @param  \App\Models\AppointmentLetter  $appointmentLetter
-     * @return \Illuminate\Http\Response
-     */
     public function preview(AppointmentLetter $appointmentLetter)
     {
         if (!Storage::disk('public')->exists($appointmentLetter->file_path)) {

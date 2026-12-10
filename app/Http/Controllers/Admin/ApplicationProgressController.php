@@ -11,14 +11,14 @@ use Illuminate\Support\Facades\Auth;
 use App\Models\FinalDetail;
 use App\Models\AppointmentLetter;
 use App\Models\ApplicationStatus;
+use App\Services\SmsService;
+use App\Services\BrevoMailService;
+use App\Services\InteraktService;
+use App\Services\SecureDocumentService;
+use Barryvdh\DomPDF\Facade\Pdf;
 
 class ApplicationProgressController extends Controller
 {
-    /**
-     * Display a listing of application progress entries.
-     *
-     * @return \Illuminate\Http\Response
-     */
     public function index(Request $request)
     {
         $query = ApplicationProgress::with(['customer', 'remarkedByUser']);
@@ -34,8 +34,7 @@ class ApplicationProgressController extends Controller
         if ($request->has('search')) {
             $search = $request->search;
             $query->whereHas('customer', function ($q) use ($search) {
-                $q->where('first_name', 'like', "%{$search}%")
-                    ->orWhere('last_name', 'like', "%{$search}%")
+                $q->where('full_name', 'like', "%{$search}%")
                     ->orWhere('email', 'like', "%{$search}%")
                     ->orWhere('mobile_number', 'like', "%{$search}%");
             });
@@ -45,25 +44,13 @@ class ApplicationProgressController extends Controller
         return view('admin.application-progress.index', compact('applicationProgress'));
     }
 
-    /**
-     * Show the form for creating a new application progress entry.
-     *
-     * @return \Illuminate\Http\Response
-     */
     public function create()
     {
         $customers = Customer::all();
         return view('admin.application-progress.create', compact('customers'));
     }
 
-    /**
-     * Store a newly created application progress entry in storage.
-     *
-     * @param  \Illuminate\Http\Request  $request
-     * @return \Illuminate\Http\Response
-     */
-
-    public function store(Request $request)
+    public function store(Request $request, SmsService $smsService, BrevoMailService $brevoMailService)
     {
         $status = ApplicationStatus::find($request->status_id);
         $slug = $status?->slug;
@@ -71,7 +58,7 @@ class ApplicationProgressController extends Controller
         $rules = [
             'customer_id' => 'required|exists:customers,id',
             'status_id' => 'required|exists:application_statuses,id',
-            'status_date' => 'required|date',
+            'status_date' => 'required|date_format:Y-m-d\TH:i:s',
             'remark' => 'required|string',
             'redirect' => 'nullable|string',
         ];
@@ -81,7 +68,11 @@ class ApplicationProgressController extends Controller
             'appointment_scheduled',
             'appointment_rescheduled1',
             'appointment_rescheduled2',
-            'appointment_rescheduled3'
+            'appointment_rescheduled3',
+            'regional_appointment_scheduled',
+            'regional_appointment_rescheduled1',
+            'regional_appointment_rescheduled2',
+            'regional_appointment_rescheduled3'
         ])) {
             $rules['file'] = 'required|file|mimes:pdf,jpg,jpeg,png|max:5120';
         }
@@ -90,7 +81,11 @@ class ApplicationProgressController extends Controller
             'appointment_scheduled',
             'appointment_rescheduled1',
             'appointment_rescheduled2',
-            'appointment_rescheduled3'
+            'appointment_rescheduled3',
+            'regional_appointment_scheduled',
+            'regional_appointment_rescheduled1',
+            'regional_appointment_rescheduled2',
+            'regional_appointment_rescheduled3'
         ])) {
             $rules['appointment_date'] = 'required|date';
             $rules['appointment_time'] = 'required';
@@ -105,6 +100,9 @@ class ApplicationProgressController extends Controller
         }
 
         $data = $request->all();
+
+        $data['status_date'] = \Carbon\Carbon::parse($request->status_date)->format('Y-m-d H:i:s');
+
         $data['remarked_by'] = Auth::id();
 
         if ($request->hasFile('file')) {
@@ -118,7 +116,8 @@ class ApplicationProgressController extends Controller
                     'file_path' => $filePath,
                     'upload_date' => now(),
                     'uploaded_by' => Auth::id(),
-                    'is_approved' => false
+                    'is_approved' => false,
+                    'status' => 'pending',
                 ]);
 
                 $data['file_type'] = 'final_details';
@@ -127,7 +126,11 @@ class ApplicationProgressController extends Controller
                 'appointment_scheduled',
                 'appointment_rescheduled1',
                 'appointment_rescheduled2',
-                'appointment_rescheduled3'
+                'appointment_rescheduled3',
+                'regional_appointment_scheduled',
+                'regional_appointment_rescheduled1',
+                'regional_appointment_rescheduled2',
+                'regional_appointment_rescheduled3'
             ])) {
 
                 $appointmentLetter = AppointmentLetter::create([
@@ -144,7 +147,98 @@ class ApplicationProgressController extends Controller
             }
         }
 
-        ApplicationProgress::create($data);
+        $progress = ApplicationProgress::create($data);
+
+        $customer = Customer::find($request->customer_id);
+
+        if ($customer && !empty($customer->mobile_number) && $status) {
+
+            $templateSlug = match ($status->slug) {
+                'verification_ohk' => 'verification-ohk-sms',
+                'documents_submitted' => 'documents-submitted-sms',
+                'details_verification' => 'details-verification-sms',
+                'appointment_scheduled' => 'appointment-scheduled-sms',
+                'appointment_rescheduled1', 'appointment_rescheduled2', 'appointment_rescheduled3' => 'appointment-rescheduled-sms',
+                'regional_appointment_scheduled' => 'regional-appointment-scheduled-sms',
+                'regional_appointment_rescheduled1', 'regional_appointment_rescheduled2', 'regional_appointment_rescheduled3' => 'regional-appointment-rescheduled-sms',
+                // 'pov_success' => 'pov-success-sms',
+                // 'pov_failed' => 'pov-failed-sms',
+                'pov_insufficient_documents' => 'pov-insufficient-documents-sms',
+                default => null
+            };
+
+            if ($templateSlug) {
+                $smsService->sendTemplateSms(
+                    $customer->mobile_number,
+                    $templateSlug
+                );
+            }
+        }
+
+        if ($customer && $customer->email) {
+            $attachments = [];
+            if ($progress->file_type === 'final_details') {
+                $finalDetail = FinalDetail::find($progress->file);
+
+                if ($finalDetail) {
+                    $attachment = $this->prepareAttachment(
+                        $finalDetail->file_path,
+                        'Passport-Suvidha-Details-Verification-' . time()
+                    );
+
+                    if ($attachment) {
+                        $attachments[] = $attachment;
+                    }
+                }
+            }
+
+            if ($progress->file_type === 'appointment_letters') {
+                $appointmentLetter =
+                    AppointmentLetter::find($progress->file);
+                if ($appointmentLetter) {
+                    $attachment = $this->prepareAttachment(
+                        $appointmentLetter->file_path,
+                        'Passport-Suvidha-Appointment-Letter-' . time()
+                    );
+
+                    if ($attachment) {
+                        $attachments[] = $attachment;
+                    }
+                }
+            }
+
+            $html = view(
+                'emails.application_status',
+                [
+                    'customer'    => $customer,
+                    'status'      => $status,
+                    'status_date' => $request->status_date,
+                    'remark'      => $request->remark,
+                    'file'        => !empty($attachments),
+                ]
+            )->render();
+
+            $subject = 'Application Status Update';
+
+            if (!empty($attachments)) {
+                $brevoMailService
+                    ->sendBrevoHtmlMailWithAttachments(
+                        $customer->email,
+                        $customer->full_name,
+                        $subject,
+                        $html,
+                        $attachments
+                    );
+            } else {
+                $brevoMailService
+                    ->sendBrevoHtmlMail(
+                        $customer->email,
+                        $customer->full_name,
+                        $subject,
+                        $html
+                    );
+            }
+        }
 
         if ($status && $status->step) {
             $customer = Customer::find($request->customer_id);
@@ -164,37 +258,57 @@ class ApplicationProgressController extends Controller
             ->with('success', 'Application progress entry created successfully.');
     }
 
-    /**
-     * Display the specified application progress entry.
-     *
-     * @param  \App\Models\ApplicationProgress  $applicationProgress
-     * @return \Illuminate\Http\Response
-     */
+    private function prepareAttachment($path, $name)
+    {
+        $filePath = storage_path(
+            'app/public/' . $path
+        );
+
+        if (!file_exists($filePath)) {
+            return null;
+        }
+
+        $extension = strtolower(
+            pathinfo($filePath, PATHINFO_EXTENSION)
+        );
+
+        if ($extension === 'pdf') {
+            return [
+                'name' => $name . '.pdf',
+                'content' => base64_encode(
+                    file_get_contents($filePath)
+                ),
+                'contentType' => 'application/pdf'
+            ];
+        }
+
+        $pdf = Pdf::loadView(
+            'emails.pdf',
+            [
+                'file' => $filePath
+            ]
+        );
+
+        return [
+            'name' => $name . '.pdf',
+            'content' => base64_encode(
+                $pdf->output()
+            ),
+            'contentType' => 'application/pdf'
+        ];
+    }
+
     public function show(ApplicationProgress $applicationProgress)
     {
         $applicationProgress->load(['customer', 'remarkedByUser']);
         return view('admin.application-progress.show', compact('applicationProgress'));
     }
 
-    /**
-     * Show the form for editing the specified application progress entry.
-     *
-     * @param  \App\Models\ApplicationProgress  $applicationProgress
-     * @return \Illuminate\Http\Response
-     */
     public function edit(ApplicationProgress $applicationProgress)
     {
         $customers = Customer::all();
         return view('admin.application-progress.edit', compact('applicationProgress', 'customers'));
     }
-
-    /**
-     * Update the specified application progress entry in storage.
-     *
-     * @param  \Illuminate\Http\Request  $request
-     * @param  \App\Models\ApplicationProgress  $applicationProgress
-     * @return \Illuminate\Http\Response
-     */
 
     public function update(Request $request, ApplicationProgress $applicationProgress)
     {
@@ -204,7 +318,7 @@ class ApplicationProgressController extends Controller
         $rules = [
             'customer_id' => 'required|exists:customers,id',
             'status_id' => 'required|exists:application_statuses,id',
-            'status_date' => 'required|date',
+            'status_date' => 'required|date_format:Y-m-d\TH:i:s',
             'remark' => 'nullable|string',
         ];
 
@@ -213,7 +327,11 @@ class ApplicationProgressController extends Controller
             'appointment_scheduled',
             'appointment_rescheduled1',
             'appointment_rescheduled2',
-            'appointment_rescheduled3'
+            'appointment_rescheduled3',
+            'regional_appointment_scheduled',
+            'regional_appointment_rescheduled1',
+            'regional_appointment_rescheduled2',
+            'regional_appointment_rescheduled3'
         ])) {
             $rules['file'] = 'nullable|file|mimes:pdf,jpg,jpeg,png|max:5120';
         }
@@ -222,7 +340,11 @@ class ApplicationProgressController extends Controller
             'appointment_scheduled',
             'appointment_rescheduled1',
             'appointment_rescheduled2',
-            'appointment_rescheduled3'
+            'appointment_rescheduled3',
+            'regional_appointment_scheduled',
+            'regional_appointment_rescheduled1',
+            'regional_appointment_rescheduled2',
+            'regional_appointment_rescheduled3'
         ])) {
             $rules['appointment_date'] = 'nullable|date';
             $rules['appointment_time'] = 'nullable';
@@ -253,7 +375,8 @@ class ApplicationProgressController extends Controller
                     'file_path' => $filePath,
                     'upload_date' => now(),
                     'uploaded_by' => Auth::id(),
-                    'is_approved' => false
+                    'is_approved' => false,
+                    'status' => 'pending',
                 ]);
 
                 $data['file_type'] = 'final_details';
@@ -262,7 +385,11 @@ class ApplicationProgressController extends Controller
                 'appointment_scheduled',
                 'appointment_rescheduled1',
                 'appointment_rescheduled2',
-                'appointment_rescheduled3'
+                'appointment_rescheduled3',
+                'regional_appointment_scheduled',
+                'regional_appointment_rescheduled1',
+                'regional_appointment_rescheduled2',
+                'regional_appointment_rescheduled3'
             ])) {
 
                 $appointmentLetter = AppointmentLetter::create([
@@ -293,24 +420,17 @@ class ApplicationProgressController extends Controller
         return redirect()->route('admin.application-progress.index')
             ->with('success', 'Application progress entry updated successfully.');
     }
-    /**
-     * Remove the specified application progress entry from storage.
-     *
-     * @param  \App\Models\ApplicationProgress  $applicationProgress
-     * @return \Illuminate\Http\Response
-     */
+
     public function destroy(ApplicationProgress $applicationProgress, Request $request)
     {
         $customerId = $applicationProgress->customer_id;
         $applicationProgress->delete();
 
-        // If the request is coming from the customer show page, redirect back there
         if ($request->has('redirect')) {
             return redirect($request->redirect)
                 ->with('success', 'Application progress entry deleted successfully.');
         }
 
-        // Otherwise, if we were in a customer view page, redirect to that customer
         if ($customerId && $request->has('from_customer') && $request->from_customer) {
             return redirect()->route('admin.customers.show', $customerId)
                 ->with('success', 'Application progress entry deleted successfully.');
@@ -320,12 +440,6 @@ class ApplicationProgressController extends Controller
             ->with('success', 'Application progress entry deleted successfully.');
     }
 
-    /**
-     * Display application progress history for a specific customer.
-     *
-     * @param  \App\Models\Customer  $customer
-     * @return \Illuminate\Http\Response
-     */
     public function customerHistory(Customer $customer)
     {
         $history = $customer->applicationProgress()
@@ -334,5 +448,111 @@ class ApplicationProgressController extends Controller
             ->get();
 
         return view('admin.application-progress.history', compact('customer', 'history'));
+    }
+
+    public function sendWhatsApp(
+        ApplicationProgress $progress,
+        InteraktService $interaktService,
+        SecureDocumentService $secureDocumentService
+    ) {
+        $customer = $progress->customer;
+
+        if (!$customer) {
+            return response()->json([
+                'status' => false,
+                'message' => 'Customer not found.',
+            ], 404);
+        }
+
+        if (empty($customer->mobile_number)) {
+            return response()->json([
+                'status' => false,
+                'message' => 'Customer mobile number not found.',
+            ], 422);
+        }
+
+        $statusSlug = $progress->status->slug ?? null;
+
+        if ($statusSlug === 'details_verification') {
+
+            $finalDetail = FinalDetail::where(
+                'customer_id',
+                $customer->id
+            )
+                ->latest('id')
+                ->first();
+
+            if (!$finalDetail) {
+                return response()->json([
+                    'status' => false,
+                    'message' => 'Final details document not found.',
+                ], 404);
+            }
+
+            $documentUrl = $secureDocumentService->generateUrl(
+                'final_details',
+                $finalDetail->id
+            );
+
+            $response = $interaktService->sendDocument(
+                $customer->mobile_number,
+                $customer->full_name ?: 'Customer',
+                $documentUrl,
+                'details_verification'
+            );
+        } elseif (in_array($statusSlug, [
+            'appointment_scheduled',
+            'appointment_rescheduled1',
+            'appointment_rescheduled2',
+            'appointment_rescheduled3',
+            'regional_appointment_scheduled',
+            'regional_appointment_rescheduled1',
+            'regional_appointment_rescheduled2',
+            'regional_appointment_rescheduled3'
+        ], true)) {
+
+            $appointmentLetter = AppointmentLetter::where(
+                'customer_id',
+                $customer->id
+            )
+                ->latest('id')
+                ->first();
+
+            if (!$appointmentLetter) {
+                return response()->json([
+                    'status' => false,
+                    'message' => 'Appointment letter not found.',
+                ], 404);
+            }
+
+            $documentUrl = $secureDocumentService->generateUrl(
+                'appointment_letters',
+                $appointmentLetter->id
+            );
+
+            $template = str_starts_with($statusSlug, 'regional_')
+                ? 'regional_appointment'
+                : 'appointment';
+
+            $response = $interaktService->sendDocument(
+                $customer->mobile_number,
+                $customer->full_name ?: 'Customer',
+                $documentUrl,
+                $template
+            );
+        } else {
+            return response()->json([
+                'status' => false,
+                'message' => 'WhatsApp is not available for this status.',
+            ], 422);
+        }
+
+        return response()->json([
+            'status' => $response['status'] ?? false,
+
+            'message' => ($response['status'] ?? false)
+                ? 'WhatsApp message sent successfully.'
+                : ($response['message'] ?? 'WhatsApp message failed.'),
+        ]);
     }
 }

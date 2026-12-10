@@ -41,6 +41,8 @@ class TodayStatisticsController extends Controller
             'NP60' => 0,
             'TP36' => 0,
             'TP60' => 0,
+            'RP36' => 0,
+            'RP60' => 0,
         ];
 
         foreach ($serviceCounts as $item) {
@@ -51,6 +53,8 @@ class TodayStatisticsController extends Controller
         $normal60 = $counts['NP60'];
         $tatkal36 = $counts['TP36'];
         $tatkal60 = $counts['TP60'];
+        $reissue36 = $counts['RP36'];
+        $reissue60 = $counts['RP60'];
 
         // ================= APPOINTMENT =================
         $yesterdayAppointments = DB::table('appointment_letters')
@@ -85,7 +89,7 @@ class TodayStatisticsController extends Controller
         // ================= PAYMENT STATS =================
 
         // Razorpay → Services
-        $razorpayServices = DB::table('razorpay_logs_entry')
+        $razorpayServices = DB::table('razorpay_logs')
             ->select('service_type', DB::raw('COUNT(*) as total'))
             ->whereDate('created_at', $today)
             ->where('tx_status', 'success')
@@ -97,23 +101,31 @@ class TodayStatisticsController extends Controller
                     return [
                         'label' => 'Razorpay - ' . $item->service_type,
                         'count' => $item->total,
-                        'icon' => 'fa-credit-card'
+                        'icon' => 'fa-credit-card',
+                        'route' => '/admin/razorpay-logs'
                     ];
                 }
             );
 
         // Cashfree → Card Offer
-        $cashfreeCardOffer = DB::table('cashfree_logs_entry')
+        $cashfreeCardOffer = DB::table('cashfree_logs')
             ->whereDate('created_at', $today)
             ->where('tx_status', 'success')
             ->where('offer_type', 1)
             ->count();
 
-        // Zaakpay → Star Offer
-        $zaakpayStarOffer = DB::table('zaakpay_logs_entry')
+        // PhonePe → Star Offer
+        $phonepeStarOffer = DB::table('phonepe_logs')
             ->whereDate('created_at', $today)
             ->where('tx_status', 'success')
             ->where('offer_type', 2)
+            ->count();
+
+        // PayU → Bumper Offer
+        $payUStarOffer = DB::table('payu_logs')
+            ->whereDate('created_at', $today)
+            ->where('tx_status', 'success')
+            ->where('offer_type', 3)
             ->count();
 
         // Convert to array format
@@ -123,14 +135,23 @@ class TodayStatisticsController extends Controller
         $paymentStats[] = [
             'label' => 'Cashfree - Card Offer',
             'count' => $cashfreeCardOffer,
-            'icon' => 'fa-gift'
+            'icon' => 'fa-gift',
+            'route' => '/admin/cashfree-logs'
         ];
 
         // Add Star Offer
         $paymentStats[] = [
-            'label' => 'Zaakpay - Star Offer',
-            'count' => $zaakpayStarOffer,
-            'icon' => 'fa-star'
+            'label' => 'PhonePe - Star Offer',
+            'count' => $phonepeStarOffer,
+            'icon' => 'fa-star',
+            'route' => '/admin/phonepe-logs'
+        ];
+
+        $paymentStats[] = [
+            'label' => 'PayU - Bumper Offer',
+            'count' => $payUStarOffer,
+            'icon' => 'fa-star',
+            'route' => '/admin/payu-logs'
         ];
 
         // ================= MAIN STATS =================
@@ -142,23 +163,26 @@ class TodayStatisticsController extends Controller
             ['count' => $normal36, 'label' => 'Normal - 36 Pages', 'icon' => 'fa-id-card'],
             ['count' => $normal60, 'label' => 'Normal - 60 Pages', 'icon' => 'fa-id-card'],
             ['count' => $tatkal36, 'label' => 'Tatkal - 36 Pages', 'icon' => 'fa-bolt'],
-            ['count' => $tatkal60, 'label' => 'Tatkal - 60 Pages', 'icon' => 'fa-bolt']
+            ['count' => $tatkal60, 'label' => 'Tatkal - 60 Pages', 'icon' => 'fa-bolt'],
+            ['count' => $reissue36, 'label' => 'Re-Issue - 36 Pages', 'icon' => 'fa-passport'],
+            ['count' => $reissue60, 'label' => 'Re-Issue - 60 Pages', 'icon' => 'fa-passport'],
+
         ];
 
         $appointmentStats = [
-            ['count' => $yesterdayAppointments, 'label' => 'Yesterday Appointment', 'icon' => 'fa-calendar-minus'],
-            ['count' => $todayAppointments, 'label' => 'Today Appointment', 'icon' => 'fa-calendar-day'],
-            ['count' => $tomorrowAppointments, 'label' => 'Tomorrow Appointment', 'icon' => 'fa-calendar-plus'],
+            ['count' => $yesterdayAppointments, 'label' => 'Yesterday Appointment', 'icon' => 'fa-calendar-minus', 'route' => '/admin/appointment-letters'],
+            ['count' => $todayAppointments, 'label' => 'Today Appointment', 'icon' => 'fa-calendar-day', 'route' => '/admin/appointment-letters'],
+            ['count' => $tomorrowAppointments, 'label' => 'Tomorrow Appointment', 'icon' => 'fa-calendar-plus', 'route' => '/admin/appointment-letters'],
         ];
 
         $otpStats = [
-            ['count' => $totalOtpToday, 'label' => 'Today OTP', 'icon' => 'fa-key'],
-            ['count' => $loginOtpToday, 'label' => 'Portal Login - OTP', 'icon' => 'fa-sign-in-alt'],
-            ['count' => $registrationOtpToday, 'label' => 'Passport Application - OTP', 'icon' => 'fa-passport']
+            ['count' => $totalOtpToday, 'label' => 'Today OTP', 'icon' => 'fa-key', 'route' => '/admin/otps'],
+            ['count' => $loginOtpToday, 'label' => 'Portal Login - OTP', 'icon' => 'fa-sign-in-alt', 'route' => '/admin/otps'],
+            ['count' => $registrationOtpToday, 'label' => 'Passport Application - OTP', 'icon' => 'fa-passport', 'route' => '/admin/otps']
         ];
 
         $ticketStats = [
-            ['count' => $openTicketToday, 'label' => 'Support Request - Open', 'icon' => 'fa-headset'],
+            ['count' => $openTicketToday, 'label' => 'Support Request - Open', 'icon' => 'fa-headset', 'route' => '/admin/support/customer'],
         ];
 
         $currentDate = Date::now()->format('j M, Y');

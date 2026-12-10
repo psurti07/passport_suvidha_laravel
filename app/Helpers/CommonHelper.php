@@ -1,5 +1,7 @@
 <?php
 
+use Illuminate\Support\Str;
+
 if (!function_exists('generateCardNumber')) {
     function generateCardNumber()
     {
@@ -40,5 +42,115 @@ if (!function_exists('getOption')) {
     function getOption($key)
     {
         return \App\Models\SiteOption::where('option_key', $key)->value('option_value');
+    }
+}
+
+if (!function_exists('encryptData')) {
+    function encryptData($data)
+    {
+        $key = "jvJ7RGlyfjm0jwaa";
+        $iv = "@@@@&&&&####$$$$";
+
+        $encrypted = openssl_encrypt(
+            $data,
+            'AES-256-CBC',
+            $key,
+            OPENSSL_RAW_DATA,
+            $iv
+        );
+
+        return rtrim(strtr(base64_encode($iv . $encrypted), '+/', '-_'), '=');
+    }
+}
+
+if (!function_exists('decryptData')) {
+    function decryptData($data)
+    {
+        $key = "jvJ7RGlyfjm0jwaa";
+
+        $data = strtr($data, '-_', '+/');
+
+        $padding = strlen($data) % 4;
+
+        if ($padding) {
+            $data .= str_repeat('=', 4 - $padding);
+        }
+
+        $data = base64_decode($data);
+
+        $iv = substr($data, 0, 16);
+
+        $encrypted = substr($data, 16);
+
+        return openssl_decrypt(
+            $encrypted,
+            'AES-256-CBC',
+            $key,
+            OPENSSL_RAW_DATA,
+            $iv
+        );
+    }
+}
+
+if (!function_exists('getStatusColor')) {
+    function getStatusColor($color)
+    {
+        return match (strtolower(trim($color))) {
+
+            'yellow' => [
+                'bg' => '#fef9c3',
+                'text' => '#854d0e',
+                'tailwind' => 'bg-yellow-100 text-yellow-800'
+            ],
+
+            'red' => [
+                'bg' => '#fee2e2',
+                'text' => '#991b1b',
+                'tailwind' => 'bg-red-100 text-red-800'
+            ],
+
+            'purple' => [
+                'bg' => '#f3e8ff',
+                'text' => '#6b21a8',
+                'tailwind' => 'bg-purple-100 text-purple-800'
+            ],
+
+            'blue' => [
+                'bg' => '#dbeafe',
+                'text' => '#1e40af',
+                'tailwind' => 'bg-blue-100 text-blue-800'
+            ],
+
+            'green' => [
+                'bg' => '#dcfce7',
+                'text' => '#166534',
+                'tailwind' => 'bg-green-100 text-green-800'
+            ],
+
+            'orange' => [
+                'bg' => '#ffedd5',
+                'text' => '#9a3412',
+                'tailwind' => 'bg-orange-100 text-orange-800'
+            ],
+
+            'pink' => [
+                'bg' => '#fce7f3',
+                'text' => '#9d174d',
+                'tailwind' => 'bg-pink-100 text-pink-800'
+            ],
+
+            default => [
+                'bg' => '#f3f4f6',
+                'text' => '#374151',
+                'tailwind' => 'bg-gray-100 text-gray-800'
+            ],
+        };
+    }
+}
+
+if (!function_exists('generateReferenceId')) {
+    function generateReferenceId()
+    {
+        return 'order_' . strtoupper(Str::random(8));
     }
 }

@@ -10,14 +10,10 @@ use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Storage;
 use Illuminate\Support\Facades\Validator;
 use Yajra\DataTables\Facades\DataTables;
+use Illuminate\Support\Str;
 
 class ApplicationDocumentController extends Controller
 {
-    /**
-     * Display a listing of appointment documents.
-     *
-     * @return \Illuminate\Http\Response
-     */
     public function index()
     {
         return view('admin.application-documents.index');
@@ -29,17 +25,17 @@ class ApplicationDocumentController extends Controller
         $to   = $request->to_date ?? now()->format('Y-m-d');
 
         $query = ApplicationDocument::with('customer', 'documentType')->select([
-            'application_documents.id',
-            'application_documents.customer_id',
-            'application_documents.document_type_id',
-            'application_documents.is_submitted',
-            'application_documents.file_path',
-            'application_documents.is_verified',
-            'application_documents.created_at'
-        ])->where('application_documents.is_verified', 0);
+            'id',
+            'customer_id',
+            'document_type_id',
+            'is_submitted',
+            'file_path',
+            'is_verified',
+            'created_at'
+        ])->where('is_verified', 0);
 
         if ($request->from_date && $request->to_date) {
-            $query->whereBetween('application_documents.created_at', [
+            $query->whereBetween('created_at', [
                 $from . ' 00:00:00',
                 $to . ' 23:59:59'
             ]);
@@ -50,15 +46,12 @@ class ApplicationDocumentController extends Controller
             ->addIndexColumn()
 
             ->addColumn('customer_name', function ($row) {
-                $firstName = $row->customer->first_name ?? '';
-                $lastName  = $row->customer->last_name ?? '';
+                $fullName = $row->customer->full_name ?? '';
                 $email     = $row->customer->email ?? '';
-
-                $fullName = trim($firstName . ' ' . $lastName);
 
                 return '
                     <div>
-                        <div class="font-semibold text-gray-900">' . ($fullName ?: '-') . '</div>
+                        <div class="font-semibold text-gray-900">' . (Str::title(strtolower($row->customer->full_name)) ?: '-') . '</div>
                         <div class="text-xs text-gray-500">' . $email . '</div>
                     </div>
                 ';
@@ -74,7 +67,7 @@ class ApplicationDocumentController extends Controller
 
             ->editColumn('is_verified', function ($row) {
                 if ($row->is_verified == '0') {
-                    return '<span class="inline-flex px-2 py-0.5 rounded text-xs bg-red-100 text-red-800">Unverified</span>';
+                    return '<span class="inline-flex px-3 py-1 font-bold rounded text-xs bg-red-100 text-red-800">Unverified</span>';
                 }
             })
 
@@ -84,8 +77,7 @@ class ApplicationDocumentController extends Controller
 
             ->filterColumn('customer_name', function ($query, $keyword) {
                 $query->whereHas('customer', function ($q) use ($keyword) {
-                    $q->where('first_name', 'like', "%{$keyword}%")
-                        ->orWhere('last_name', 'like', "%{$keyword}%")
+                    $q->where('full_name', 'like', "%{$keyword}%")
                         ->orWhere('email', 'like', "%{$keyword}%")
                         ->orWhere('mobile_number', 'like', "%{$keyword}%");
                 });
@@ -115,53 +107,52 @@ class ApplicationDocumentController extends Controller
                 ';
             })
 
-            ->addColumn('actions', function ($row) {
+            // Verify Column
+            ->addColumn('verify', function ($row) {
                 return '
-                    <div class="flex items-center gap-2">
-                    
-                        <!-- View -->
-                        <a href="' . route('admin.documents.toggleVerify', ['id' => $row->id, 'redirect' => 'list']) . '" 
-                            class="text-green-600 hover:text-green-900 flex" title="Verify">
-                           <svg xmlns="http://www.w3.org/2000/svg" class="h-5 w-5 mr-1 flex-shrink-0"
-                                fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
-                                <path stroke-linecap="round" stroke-linejoin="round"
-                                    d="M9 12l2 2 4-4m6 2a9 9 0 11-18 0 9 9 0 0118 0z"></path>
-                            </svg>
-                            Click to Verify
-                        </a>
-
-                        <!-- Delete -->
-                        <form action="' . route('admin.application-documents.destroy', $row->id) . '" method="POST" class="inline">
-                            <input type="hidden" name="redirect" value="list">
-                            ' . csrf_field() . '
-                            ' . method_field('DELETE') . '
-                            <button type="button" 
-                                onclick="confirmDelete(\'' . $row->documentType->name . ' Document\', this.form)"
-                                class="text-red-600 hover:text-red-900" 
-                                title="Delete">
-                                <svg xmlns="http://www.w3.org/2000/svg" class="h-5 w-5"
-                                    fill="none" viewBox="0 0 24 24" stroke="currentColor">
-                                    <path stroke-linecap="round" stroke-linejoin="round"
-                                        stroke-width="2"
-                                        d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16" />
-                                </svg>
-                            </button>
-                        </form>
-                    </div>
-                ';
+        <a href="' . route('admin.documents.toggleVerify', [
+                    'id' => $row->id,
+                    'redirect' => 'list'
+                ]) . '" class="text-green-600 hover:text-green-900 flex items-center"
+           title="Verify">
+            <svg xmlns="http://www.w3.org/2000/svg" class="h-4 w-4 mr-1"
+                fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+                <path stroke-linecap="round" stroke-linejoin="round"
+                    d="M5 13l4 4L19 7" />
+            </svg>
+            Click to Verify
+        </a>
+    ';
             })
 
-            ->rawColumns(['customer_name', 'is_verified', 'document', 'actions'])
+            // Delete Column
+            ->addColumn('actions', function ($row) {
+                return '
+        <form action="' . route('admin.application-documents.destroy', $row->id) . '"
+            method="POST" class="inline">
+            <input type="hidden" name="redirect" value="list">
+            ' . csrf_field() . '
+            ' . method_field('DELETE') . '
+            <button type="button"
+                onclick="confirmDelete(\'' . addslashes($row->documentType->name ?? 'Document') . ' Document\', this.form)"
+                class="inline-flex items-center justify-center h-9 w-9 rounded-lg border border-red-200 bg-red-50 text-red-600 hover:bg-red-100"
+                title="Delete">
+                <svg xmlns="http://www.w3.org/2000/svg" class="h-5 w-5"
+                    fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                    <path stroke-linecap="round" stroke-linejoin="round"
+                        stroke-width="2"
+                        d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16" />
+                </svg>
+            </button>
+        </form>
+    ';
+            })
+
+            ->rawColumns(['customer_name', 'is_verified', 'document', 'verify', 'actions'])
 
             ->make(true);
     }
 
-    /**
-     * Store a newly created application document in storage.
-     *
-     * @param  \Illuminate\Http\Request  $request
-     * @return \Illuminate\Http\Response
-     */
     public function store(Request $request)
     {
         $validator = Validator::make($request->all(), [
@@ -212,22 +203,14 @@ class ApplicationDocumentController extends Controller
             ->with('success', 'Document uploaded successfully.');
     }
 
-    /**
-     * Remove the specified application document from storage.
-     *
-     * @param  \App\Models\ApplicationDocument  $applicationDocument
-     * @return \Illuminate\Http\Response
-     */
     public function destroy(Request $request, ApplicationDocument $applicationDocument)
     {
         $customerId = $applicationDocument->customer_id;
 
-        // Delete the file from storage
-        // if ($applicationDocument->file_path && Storage::disk('public')->exists($applicationDocument->file_path)) {
-        //     Storage::disk('public')->delete($applicationDocument->file_path);
-        // }
+        if ($applicationDocument->file_path && Storage::disk('public')->exists($applicationDocument->file_path)) {
+            Storage::disk('public')->delete($applicationDocument->file_path);
+        }
 
-        // Delete the record
         $applicationDocument->delete();
 
         if ($request->redirect === 'list') {
@@ -236,7 +219,6 @@ class ApplicationDocumentController extends Controller
                 ->with('success', 'Document deleted successfully.');
         }
 
-        // Redirect back to the customer detail page with documents tab active
         return redirect()->route('admin.customers.show', $customerId)
             ->with('success', 'Document deleted successfully.')
             ->withFragment('documents');
@@ -256,9 +238,9 @@ class ApplicationDocumentController extends Controller
 
         $customer = Customer::find($request->customer_id);
 
-        if ($request->status == 1 && $customer->registration_step != 5) {
+        if ($request->status == 1 && $customer->registration_step != 6) {
             $customer->update([
-                'registration_step' => 5
+                'registration_step' => 6
             ]);
         }
 
@@ -285,9 +267,9 @@ class ApplicationDocumentController extends Controller
             ->where('is_verified', 0)
             ->count() === 0;
 
-        if ($allVerified && $customer->registration_step != 5) {
+        if ($allVerified && $customer->registration_step != 6) {
             $customer->update([
-                'registration_step' => 5
+                'registration_step' => 6
             ]);
         }
 

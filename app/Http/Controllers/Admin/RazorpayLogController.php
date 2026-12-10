@@ -5,6 +5,7 @@ namespace App\Http\Controllers\Admin;
 use App\Http\Controllers\Controller;
 use Illuminate\Http\Request;
 use App\Models\RazorpayLog;
+use Illuminate\Support\Str;
 use Yajra\DataTables\Facades\DataTables;
 
 class RazorpayLogController extends Controller
@@ -79,7 +80,7 @@ class RazorpayLogController extends Controller
 
                     return "
                         <div>
-                            <div class='font-semibold text-gray-900'>" . ($offer->full_name ?? '-') . "</div>
+                            <div class='font-semibold text-gray-900'>" . (Str::title(strtolower($offer->full_name ?? '-'))) . "</div>
                             <div class='text-xs text-gray-500'>" . ($offer->email ?? '-') . "</div>
                         </div>
                     ";
@@ -89,11 +90,11 @@ class RazorpayLogController extends Controller
 
                     $customer = \App\Models\Customer::find($row->customer_id);
 
-                    $fullName = trim(($customer->first_name ?? '') . ' ' . ($customer->last_name ?? ''));
+                    $fullName = trim(($customer->full_name ?? ''));
 
                     return "
                         <div>
-                            <div class='font-semibold text-gray-900'>" . ($fullName ?: '-') . "</div>
+                            <div class='font-semibold text-gray-900'>" . (Str::title(strtolower($fullName ?? '-'))) . "</div>
                             <div class='text-xs text-gray-500'>" . ($customer->email ?? '-') . "</div>
                         </div>
                     ";
@@ -137,14 +138,15 @@ class RazorpayLogController extends Controller
             ->editColumn('tx_status', function ($row) {
 
                 if (!$row->tx_status) {
-                    return '<span class="px-2 py-0.5 text-xs bg-gray-100 text-gray-800 rounded">N/A</span>';
+                    return '<span class="px-3 py-1 font-bold text-xs bg-gray-100 text-gray-800 rounded">N/A</span>';
                 }
 
                 return match ($row->tx_status) {
-                    'pending' => '<span class="px-2 py-0.5 text-xs bg-yellow-100 text-yellow-800 rounded">Pending</span>',
-                    'failed'  => '<span class="px-2 py-0.5 text-xs bg-red-100 text-red-800 rounded">Failed</span>',
-                    'success' => '<span class="px-2 py-0.5 text-xs bg-green-100 text-green-800 rounded">Success</span>',
-                    default   => '<span class="px-2 py-0.5 text-xs bg-gray-100 text-gray-800 rounded">' . ucfirst($row->tx_status) . '</span>',
+                    'pending' => '<span class="px-3 py-1 font-bold text-xs bg-yellow-100 text-yellow-800 rounded">Pending</span>',
+                    'failed'  => '<span class="px-3 py-1 font-bold text-xs bg-red-100 text-red-800 rounded">Failed</span>',
+                    'success' => '<span class="px-3 py-1 font-bold text-xs bg-green-100 text-green-800 rounded">Success</span>',
+                    'refund' => '<span class="px-3 py-1 font-bold text-xs bg-purple-100 text-purple-800 rounded">Refund</span>',
+                    default   => '<span class="px-3 py-1 font-bold text-xs bg-gray-100 text-gray-800 rounded">' . ucfirst($row->tx_status) . '</span>',
                 };
             })
 

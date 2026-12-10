@@ -9,14 +9,12 @@ use App\Models\TicketRemark;
 use Illuminate\Support\Facades\Auth;
 use Yajra\DataTables\Facades\DataTables;
 use Illuminate\Support\Str;
+use App\Services\SmsService;
+use App\Models\Customer;
+use Illuminate\Support\Facades\Log;
 
 class SupportController extends Controller
 {
-    /**
-     * Display the customer support page with tickets from registered users.
-     *
-     * @return \Illuminate\View\View
-     */
     public function customerSupport()
     {
         return view('admin.support.customer_support');
@@ -51,17 +49,21 @@ class SupportController extends Controller
 
             ->addIndexColumn()
 
+            ->editColumn('name', function ($row) {
+                return Str::title(strtolower($row->name));
+            })
+
             ->editColumn('subject', function ($row) {
                 return Str::limit($row->subject, 50);
             })
 
             ->editColumn('status', function ($row) {
                 if ($row->status == 'open') {
-                    return '<span class="inline-flex px-2 py-0.5 rounded text-xs bg-green-100 text-green-800">Open</span>';
+                    return '<span class="inline-flex px-3 py-1 font-bold rounded text-xs bg-green-100 text-green-800">Open</span>';
                 } elseif ($row->status == 'in_progress') {
-                    return '<span class="inline-flex px-2 py-0.5 rounded text-xs bg-yellow-100 text-yellow-800">In Progress</span>';
+                    return '<span class="inline-flex px-3 py-1 font-bold rounded text-xs bg-yellow-100 text-yellow-800">In Progress</span>';
                 } else {
-                    return '<span class="inline-flex px-2 py-0.5 rounded text-xs bg-red-100 text-red-800">Closed</span>';
+                    return '<span class="inline-flex px-3 py-1 font-bold rounded text-xs bg-red-100 text-red-800">Closed</span>';
                 }
             })
 
@@ -75,13 +77,14 @@ class SupportController extends Controller
                     
                         <!-- View -->
                         <a href="' . route('admin.support.tickets.show', $row->ticket_number) . '" 
-                            class="text-blue-600 hover:text-blue-900" title="View">
+                            class="group inline-flex items-center justify-center h-9 w-9 rounded-lg border border-blue-200 bg-blue-50 text-blue-600 hover:bg-blue-100 hover:border-blue-600 transition-all duration-200 shadow-sm" title="View">
                             <svg xmlns="http://www.w3.org/2000/svg" class="h-5 w-5"
-                                viewBox="0 0 20 20" fill="currentColor">
-                                <path d="M10 12a2 2 0 100-4 2 2 0 000 4z" />
-                                <path fill-rule="evenodd"
-                                    d="M.458 10C1.732 5.943 5.522 3 10 3s8.268 2.943 9.542 7c-1.274 4.057-5.064 7-9.542 7S1.732 14.057.458 10zM14 10a4 4 0 11-8 0 4 4 0 018 0z"
-                                    clip-rule="evenodd" />
+                                fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                                <path stroke-linecap="round" stroke-linejoin="round"
+                                    stroke-width="2" d="M15 12a3 3 0 11-6 0 3 3 0 016 0z" />
+                                <path stroke-linecap="round" stroke-linejoin="round"
+                                    stroke-width="2"
+                                    d="M2.458 12C3.732 7.943 7.523 5 12 5c4.478 0 8.268 2.943 9.542 7-1.274 4.057-5.064 7-9.542 7-4.477 0-8.268-2.943-9.542-7z" />
                             </svg>
                         </a>
 
@@ -91,13 +94,13 @@ class SupportController extends Controller
                             ' . method_field('DELETE') . '
                             <button type="button" 
                                 onclick="confirmDelete(\'' . $row->name . ' Ticket\', this.form)"
-                                class="text-red-600 hover:text-red-900" 
+                                class="group inline-flex items-center justify-center h-9 w-9 rounded-lg border border-red-200 bg-red-50 text-red-600 hover:bg-red-100 hover:border-red-600 transition-all duration-200 shadow-sm" 
                                 title="Delete">
                                 <svg xmlns="http://www.w3.org/2000/svg" class="h-5 w-5"
-                                    viewBox="0 0 20 20" fill="currentColor">
-                                    <path fill-rule="evenodd"
-                                        d="M9 2a1 1 0 00-.894.553L7.382 4H4a1 1 0 000 2v10a2 2 0 002 2h8a2 2 0 002-2V6a1 1 0 100-2h-3.382l-.724-1.447A1 1 0 0011 2H9zM7 8a1 1 0 012 0v6a1 1 0 11-2 0V8zm5-1a1 1 0 00-1 1v6a1 1 0 102 0V8a1 1 0 00-1-1z"
-                                        clip-rule="evenodd" />
+                                    fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                                    <path stroke-linecap="round" stroke-linejoin="round"
+                                        stroke-width="2"
+                                        d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16" />
                                 </svg>
                             </button>
                         </form>
@@ -111,11 +114,6 @@ class SupportController extends Controller
             ->make(true);
     }
 
-    /**
-     * Display the guest user support page with tickets from guests.
-     *
-     * @return \Illuminate\View\View
-     */
     public function guestSupport()
     {
         return view('admin.support.guest_support');
@@ -210,12 +208,6 @@ class SupportController extends Controller
             ->make(true);
     }
 
-    /**
-     * Display the specified ticket.
-     *
-     * @param  \App\Models\Ticket  $ticket
-     * @return \Illuminate\View\View
-     */
     public function show(Ticket $ticket)
     {
         // Eager load remarks and their associated user (staff)
@@ -236,13 +228,6 @@ class SupportController extends Controller
         return view('admin.support.show', compact('ticket', 'userType'));
     }
 
-    /**
-     * Store a new remark for the specified ticket.
-     *
-     * @param  \Illuminate\Http\Request  $request
-     * @param  \App\Models\Ticket  $ticket
-     * @return \Illuminate\Http\RedirectResponse
-     */
     public function storeRemark(Request $request, Ticket $ticket)
     {
         $validated = $request->validate([
@@ -286,14 +271,7 @@ class SupportController extends Controller
             ->with('success', 'Remark added successfully.');
     }
 
-    /**
-     * Update the status of the specified ticket.
-     *
-     * @param  \Illuminate\Http\Request  $request
-     * @param  \App\Models\Ticket  $ticket
-     * @return \Illuminate\Http\RedirectResponse
-     */
-    public function updateStatus(Request $request, Ticket $ticket)
+    public function updateStatus(Request $request, Ticket $ticket, SmsService $smsService)
     {
         $validated = $request->validate([
             'status' => 'required|string|in:open,in_progress,closed', // Validate allowed statuses
@@ -309,6 +287,30 @@ class SupportController extends Controller
         $remark->user_id = Auth::id(); // Action performed by logged-in admin
         $remark->ticket_number = $ticket->ticket_number;
         $remark->save();
+
+        $mobileNumber = $ticket->mobile_number;
+        if (empty($mobileNumber) && !empty($ticket->customer_id)) {
+            $mobileNumber = Customer::where('id', $ticket->customer_id)
+                ->value('mobile_number');
+        }
+        if (!empty($mobileNumber)) {
+            $templateSlug = match ($validated['status']) {
+                'open' => 'ticket-open-sms',
+                'in_progress' => 'ticket-in-progress-sms',
+                'closed' => 'ticket-closed-sms',
+                default => null
+            };
+
+            if ($templateSlug) {
+                $smsService->sendTemplateSms(
+                    $mobileNumber,
+                    $templateSlug,
+                    [
+                        $ticket->ticket_number
+                    ]
+                );
+            }
+        }
 
         return redirect()->route('admin.support.tickets.show', $ticket->ticket_number)
             ->with('success', 'Ticket status updated successfully.');

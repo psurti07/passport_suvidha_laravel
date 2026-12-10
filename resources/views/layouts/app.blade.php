@@ -39,9 +39,65 @@
     <!-- SweetAlert2 -->
     <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/sweetalert2@11/dist/sweetalert2.min.css">
 
+    {{-- CK Editoe   --}}
+    <link rel="stylesheet" href="https://cdn.ckeditor.com/ckeditor5/43.0.0/ckeditor5.css">
+
     <!-- Alpine.js -->
     <script defer src="https://unpkg.com/alpinejs@3.12.0/dist/cdn.min.js"></script>
+    <script src="https://cdn.tailwindcss.com"></script>
     <style>
+        #welcome-message-form .ck-editor {
+            width: 100%;
+            max-width: 100%;
+            font-size: 14px;
+        }
+
+        #welcome-message-form .ck.ck-toolbar {
+            display: flex;
+            flex-direction: row;
+            flex-wrap: wrap;
+            align-items: center;
+            gap: 2px;
+            padding: 6px 8px;
+            border: 1px solid #d1d5db;
+            border-radius: 8px 8px 0 0;
+            background: #f9fafb;
+        }
+
+        #welcome-message-form .ck.ck-toolbar .ck-toolbar__items {
+            display: flex;
+            flex-direction: row;
+            flex-wrap: wrap;
+            align-items: center;
+            gap: 2px;
+        }
+
+        #welcome-message-form .ck.ck-button {
+            min-width: 30px;
+            min-height: 30px;
+        }
+
+        #welcome-message-form .ck.ck-editor__main>.ck-editor__editable {
+            min-height: 220px;
+            max-height: 500px;
+            overflow-y: auto;
+            padding: 16px;
+            border: 1px solid #d1d5db;
+            border-radius: 0 0 8px 8px;
+            font-size: 14px;
+            line-height: 1.6;
+            background: #fff;
+        }
+
+        #welcome-message-form .ck.ck-editor__main>.ck-editor__editable:focus {
+            border-color: #0889F4;
+            box-shadow: 0 0 0 2px rgb(8 137 244 / 12%);
+        }
+
+        #welcome-message-form .ck.ck-dropdown .ck-button {
+            min-width: auto;
+        }
+
         :root {
             --primary-blue: #0D3B66;
             --secondary-blue: #1E5B94;
@@ -329,7 +385,7 @@
             display: flex;
             align-items: center;
             justify-content: space-between;
-            padding: 1.25rem 1.5rem;
+            padding: 0.75rem 1.5rem;
             background-color: var(--primary-blue);
             min-height: 64px;
             border-bottom: 1px solid rgba(255, 255, 255, 0.1);
@@ -457,7 +513,7 @@
             }
 
             .sidebar-header {
-                padding: 1rem;
+                padding: 0.75rem;
             }
         }
 
@@ -533,10 +589,10 @@
                 const sidebarNav = document.querySelector('.sidebar nav');
                 const sidebarRect = sidebarNav.getBoundingClientRect();
                 const activeRect = activeElement.getBoundingClientRect();
-                
+
                 // Calculate the scroll position needed to center the active element
                 const scrollPosition = activeRect.top - sidebarRect.top - (sidebarRect.height / 2) + (activeRect.height / 2);
-                
+
                 // Smooth scroll to the active element
                 sidebarNav.scrollTo({
                     top: scrollPosition,
@@ -545,13 +601,13 @@
             }
         }, 100);
     }
-}" x-init="console.log('Alpine initialized, sidebar state from localStorage:', localStorage.getItem('sidebarCollapsed')); scrollToActive()"
-    x-cloak>
-    <div class="layout-wrapper">
+}" x-init="console.log('Alpine initialized, sidebar state from localStorage:', localStorage.getItem('sidebarCollapsed'));
+scrollToActive()" x-cloak>
+    <div class="layout-wrapper overflow-hidden">
         <div class="sidebar-overlay" :class="{ 'active': isMobileMenuOpen }" @click="toggleSidebar()"></div>
-        <main class="main-content" :class="{ 'sidebar-collapsed': sidebarCollapsed }">
+        <main class="main-content  min-[1440px]:w-[75%]" :class="{ 'sidebar-collapsed': sidebarCollapsed }">
             <nav class="top-nav h-16 border-b border-border-color">
-                <div class="mx-auto h-full px-6">
+                <div class="mx-auto h-full px-3 md:px-6 ">
                     <div class="flex justify-between items-center h-full">
                         <div class="flex items-center flex-grow">
                             <button type="button" class="menu-toggle" @click="toggleSidebar()"
@@ -566,16 +622,16 @@
                         </div>
                         <div class="user-info">
                             @auth
-                            <span class="user-name">Hello, <span
-                                    class="font-bold">{{ Auth::user()->name }}</span></span>
-                            <a href="{{ route('logout') }}"
-                                onclick="event.preventDefault(); document.getElementById('logout-form').submit();"
-                                class="btn-primary">
-                                Logout
-                            </a>
-                            <form id="logout-form" action="{{ route('logout') }}" method="POST" class="hidden">
-                                @csrf
-                            </form>
+                                <span class="user-name">Hello, <span
+                                        class="font-bold">{{ Auth::user()->name }}</span></span>
+                                <a href="{{ route('logout') }}"
+                                    onclick="event.preventDefault(); document.getElementById('logout-form').submit();"
+                                    class="btn-primary">
+                                    Logout
+                                </a>
+                                <form id="logout-form" action="{{ route('logout') }}" method="POST" class="hidden">
+                                    @csrf
+                                </form>
                             @endauth
                         </div>
                     </div>
@@ -589,13 +645,24 @@
 
         <aside class="sidebar" :class="{ 'collapsed': sidebarCollapsed, 'active': isMobileMenuOpen }">
             <div class="sidebar-header">
+                <div class="flex items-center justify-center w-100">
+                    <!-- Expanded Logo -->
+                    <img x-show="!sidebarCollapsed" src="{{ asset('assets/logo/logo-light.png') }}" class="img-fluid"
+                        style="max-width: 150px;" alt="Passport Suvidha">
+
+                    <!-- Collapsed Logo -->
+                    <img x-show="sidebarCollapsed" src="{{ asset('assets/logo/passport-suvidha-icon-sidebar.png') }}"
+                        class="sidebar-collapsed-logo" style="width: 200px" alt="Passport Suvidha">
+                </div>
+            </div>
+            <!-- <div class="sidebar-header">
                 <div class="flex items-center">
                     <span
                         class="text-xl font-semibold text-white sidebar-title-text">{{ config('app.name', 'Passport Suvidha') }}</span>
                 </div>
-            </div>
+            </div> -->
 
-            <nav class="mt-6 px-3">
+            <nav class=" px-3">
                 <a href="{{ route('admin.dashboard') }}"
                     class="nav-link flex items-center px-4 py-3 rounded-lg mb-1 {{ request()->routeIs('admin.dashboard') ? 'active' : '' }}"
                     x-bind:title="sidebarCollapsed ? 'Dashboard' : ''">
@@ -604,92 +671,357 @@
                             d="M3 12l2-2m0 0l7-7 7 7M5 10v10a1 1 0 001 1h3m10-11l2 2m-2-2v10a1 1 0 01-1 1h-3m-6 0a1 1 0 001-1v-4a1 1 0 011-1h2a1 1 0 011 1v4a1 1 0 001 1m-6 0h6">
                         </path>
                     </svg>
-                    <span class="nav-link-text">Dashboard</span>
+                    <span class="nav-link-text font-semibold text-lg">Dashboard</span>
                 </a>
 
-                <a href="{{ route('admin.todaystatistics') }}"
-                    class="nav-link flex items-center px-4 py-3 rounded-lg mb-1 {{ request()->routeIs('admin.todaystatistics') ? 'active' : '' }}"
-                    x-bind:title="sidebarCollapsed ? 'Today Statistics' : ''">
-                    <svg class="w-5 h-5 mr-3 flex-shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
-                            d="M9 19v-6a2 2 0 00-2-2H5a2 2 0 00-2 2v6a2 2 0 002 2h2a2 2 0 002-2zm0 0V9a2 2 0 012-2h2a2 2 0 012 2v10m-6 0a2 2 0 002 2h2a2 2 0 002-2m0 0V5a2 2 0 012-2h2a2 2 0 012 2v14a2 2 0 01-2 2h-2a2 2 0 01-2-2z">
-                        </path>
-                    </svg>
-                    <span class="nav-link-text">Today Statistics</span>
-                </a>
+                @php
+                    $todayDataActive = request()->routeIs(
+                        'admin.todaystatistics',
+                        'admin.leads.today',
+                        'admin.customers.today',
+                        'admin.todayprocesssteps',
+                        'admin.customers.pov-success-20d',
+                        'admin.customers.pov-success-7d',
+                        'admin.customers.pov-success-reissue-20d',
+                    );
+                @endphp
+
+                <div x-data="{ todayDataOpen: {{ $todayDataActive ? 'true' : 'false' }} }">
+
+                    <!-- Today's Data Heading -->
+                    <button type="button" @click="todayDataOpen = !todayDataOpen"
+                        class="nav-link flex items-center justify-between w-full px-4 py-3 rounded-lg mb-1
+                         {{ $todayDataActive ? 'bg-blue font-semibold text-text-gray' : '' }}"
+                        x-bind:title="sidebarCollapsed ? 'Today\'s Data' : ''">
+
+                        <div class="flex items-center">
+
+                            <svg class="w-5 h-5 mr-3 flex-shrink-0" fill="none" stroke="currentColor"
+                                viewBox="0 0 24 24">
+                                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
+                                    d="M8 7V3m8 4V3m-9 8h10M5 21h14a2 2 0 002-2V7a2 2 0 00-2-2H5a2 2 0 00-2 2v12a2 2 0 002 2z" />
+                            </svg>
+
+                            <span class="nav-link-text font-semibold text-lg">
+                                Today's Data
+                            </span>
+
+                        </div>
+
+                        <!-- Arrow -->
+                        <svg class="w-4 h-4 transition-transform duration-200" :class="{ 'rotate-180': todayDataOpen }"
+                            fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
+                                d="M19 9l-7 7-7-7" />
+                        </svg>
+
+                    </button>
+
+
+                    <!-- Dropdown Items -->
+                    <div x-show="todayDataOpen" x-transition class="ml-4 pl-4 border-l border-gray-300">
+
+                        <!-- Today Statistics -->
+                        <a href="{{ route('admin.todaystatistics') }}"
+                            class="nav-link flex items-center px-4 py-2.5 rounded-lg mb-1
+                {{ request()->routeIs('admin.todaystatistics') ? 'active' : '' }}"
+                            x-bind:title="sidebarCollapsed ? 'Today Statistics' : ''">
+
+                            <svg class="w-5 h-5 mr-3 flex-shrink-0" fill="none" stroke="currentColor"
+                                viewBox="0 0 24 24">
+                                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
+                                    d="M9 19v-6a2 2 0 00-2-2H5a2 2 0 00-2 2v6a2 2 0 002 2h2a2 2 0 002-2zm0 0V9a2 2 0 012-2h2a2 2 0 012 2v10m-6 0a2 2 0 002 2h2a2 2 0 002-2m0 0V5a2 2 0 012-2h2a2 2 0 012 2v14a2 2 0 01-2 2h-2a2 2 0 01-2-2z" />
+                            </svg>
+
+                            <span class="nav-link-text font-semibold text-lg">
+                                Statistics
+                            </span>
+
+                        </a>
+
+                        <!-- Today's Process Steps -->
+                        <a href="{{ route('admin.todayprocesssteps') }}"
+                            class="nav-link flex items-center px-4 py-2.5 rounded-lg mb-1
+                {{ request()->routeIs('admin.todayprocesssteps') ? 'active' : '' }}"
+                            x-bind:title="sidebarCollapsed ? 'Today\'s Process Steps' : ''">
+
+                            <svg class="w-5 h-5 mr-3 flex-shrink-0" fill="none" stroke="currentColor"
+                                viewBox="0 0 24 24">
+
+                                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 6h16M4 12h10M4 18h16
+           M17 9l3 3-3 3" />
+
+                            </svg>
+
+                            <span class="nav-link-text font-semibold text-lg">
+                                Process Steps
+                            </span>
+
+                        </a>
+
+                        <!-- Today's Leads -->
+                        <a href="{{ route('admin.leads.today') }}"
+                            class="nav-link flex items-center px-4 py-2.5 rounded-lg mb-1
+                {{ request()->routeIs('admin.leads.today') ? 'active' : '' }}"
+                            x-bind:title="sidebarCollapsed ? 'Today\'s Leads' : ''">
+
+                            <svg class="w-5 h-5 mr-3 flex-shrink-0" fill="none" stroke="currentColor"
+                                viewBox="0 0 24 24">
+                                <rect x="3" y="4" width="18" height="18" rx="2" stroke-width="2" />
+
+                                <line x1="16" y1="2" x2="16" y2="6"
+                                    stroke-width="2" />
+
+                                <line x1="8" y1="2" x2="8" y2="6"
+                                    stroke-width="2" />
+
+                                <line x1="3" y1="10" x2="21" y2="10"
+                                    stroke-width="2" />
+
+                                <circle cx="12" cy="15" r="2" stroke-width="2" />
+
+                                <path stroke-width="2" d="M8 20c1.5-2 6.5-2 8 0" />
+                            </svg>
+
+                            <span class="nav-link-text font-semibold text-lg">
+                                Leads
+                            </span>
+
+                        </a>
+
+                        <!-- Today's Customers -->
+                        <a href="{{ route('admin.customers.today') }}"
+                            class="nav-link flex items-center px-4 py-2.5 rounded-lg mb-1
+                {{ request()->routeIs('admin.customers.today') ? 'active' : '' }}"
+                            x-bind:title="sidebarCollapsed ? 'Today\'s Customers' : ''">
+
+                            <svg class="w-5 h-5 mr-3 flex-shrink-0" fill="none" stroke="currentColor"
+                                viewBox="0 0 24 24">
+                                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
+                                    d="M8 7V3m8 4V3m-9 8h10M5 21h14a2 2 0 002-2V7a2 2 0 00-2-2H5a2 2 0 00-2 2v12a2 2 0 002 2z" />
+                            </svg>
+
+                            <span class="nav-link-text font-semibold text-lg">
+                                Customers
+                            </span>
+
+                        </a>
+
+
+                        <!-- POV Success 20 Days Old -->
+                        <a href="{{ route('admin.customers.pov-success-20d') }}"
+                            class="nav-link flex items-center px-4 py-2.5 rounded-lg mb-1
+    {{ request()->routeIs('admin.customers.pov-success-20d') ? 'active' : '' }}"
+                            x-bind:title="sidebarCollapsed ? 'POV Success 20 Days Old' : ''">
+
+                            <svg class="w-5 h-5 mr-3 flex-shrink-0" fill="none" stroke="currentColor"
+                                viewBox="0 0 24 24">
+
+                                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 12l2 2 4-4m5.618-4.016A11.955 11.955 0 0112 2.944
+            a11.955 11.955 0 01-9.618 3.04A12.02 12.02 0 003 12
+            c0 5.591 3.824 10.291 9 11.622
+            5.176-1.331 9-6.031 9-11.622
+            0-1.042-.133-2.052-.382-3.016z" />
+                            </svg>
+
+                            <span class="nav-link-text font-semibold text-lg">
+                                NP- POV Sucess 20 Days Old
+                            </span>
+
+                        </a>
+
+                        <!-- POV Success 7 Days Old -->
+                        <a href="{{ route('admin.customers.pov-success-7d') }}"
+                            class="nav-link flex items-center px-4 py-2.5 rounded-lg mb-1
+    {{ request()->routeIs('admin.customers.pov-success-7d') ? 'active' : '' }}"
+                            x-bind:title="sidebarCollapsed ? 'POV Success 7 Days Old' : ''">
+
+                            <svg class="w-5 h-5 mr-3 flex-shrink-0" fill="none" stroke="currentColor"
+                                viewBox="0 0 24 24">
+
+                                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 12l2 2 4-4m5.618-4.016A11.955 11.955 0 0112 2.944
+            a11.955 11.955 0 01-9.618 3.04A12.02 12.02 0 003 12
+            c0 5.591 3.824 10.291 9 11.622
+            5.176-1.331 9-6.031 9-11.622
+            0-1.042-.133-2.052-.382-3.016z" />
+                            </svg>
+
+                            <span class="nav-link-text font-semibold text-lg">
+                                TP- POV Sucess 7 Days Old
+                            </span>
+
+                        </a>
+
+                        <!-- Re-Issue POV Success 20 Days Old -->
+                        <a href="{{ route('admin.customers.pov-success-reissue-20d') }}"
+                            class="nav-link flex items-center px-4 py-2.5 rounded-lg mb-1
+                                {{ request()->routeIs('admin.customers.pov-success-reissue-20d') ? 'active' : '' }}"
+                            x-bind:title="sidebarCollapsed ? 'Re-Issue POV Success 20 Days Old' : ''">
+
+                            <svg class="w-5 h-5 mr-3 flex-shrink-0" fill="none" stroke="currentColor"
+                                viewBox="0 0 24 24">
+
+                                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 12l2 2 4-4m5.618-4.016A11.955 11.955 0 0112 2.944
+                                    a11.955 11.955 0 01-9.618 3.04A12.02 12.02 0 003 12
+                                    c0 5.591 3.824 10.291 9 11.622
+                                    5.176-1.331 9-6.031 9-11.622
+                                    0-1.042-.133-2.052-.382-3.016z" />
+                            </svg>
+
+                            <span class="nav-link-text font-semibold text-lg">
+                                RP- POV Success 20 Days Old
+                            </span>
+                        </a>
+
+                    </div>
+
+                </div>
+
+                {{-- <a href="{{ route('admin.todaystatistics') }}"
+                class="nav-link flex items-center px-4 py-3 rounded-lg mb-1
+                {{ request()->routeIs('admin.todaystatistics') ? 'active' : '' }}"
+                x-bind:title="sidebarCollapsed ? 'Today Statistics' : ''">
+                <svg class="w-5 h-5 mr-3 flex-shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
+                        d="M9 19v-6a2 2 0 00-2-2H5a2 2 0 00-2 2v6a2 2 0 002 2h2a2 2 0 002-2zm0 0V9a2 2 0 012-2h2a2 2 0 012 2v10m-6 0a2 2 0 002 2h2a2 2 0 002-2m0 0V5a2 2 0 012-2h2a2 2 0 012 2v14a2 2 0 01-2 2h-2a2 2 0 01-2-2z">
+                    </path>
+                </svg>
+                <span class="nav-link-text font-semibold text-lg">Today Statistics</span>
+                </a> --}}
 
                 <a href="{{ route('admin.customer.search.form') }}"
                     class="nav-link flex items-center px-4 py-3 rounded-lg mb-1 {{ request()->routeIs('admin.customer.search.form') ? 'active' : '' }}"
                     x-bind:title="sidebarCollapsed ? 'Search Customer' : ''">
-                    <svg class="w-5 h-5 mr-3 flex-shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                    <svg class="w-5 h-5 mr-3 flex-shrink-0" fill="none" stroke="currentColor"
+                        viewBox="0 0 24 24">
                         <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
                             d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z"></path>
                     </svg>
-                    <span class="nav-link-text">Search Customer</span>
+                    <span class="nav-link-text font-semibold text-lg">Search Customer</span>
                 </a>
 
-                <div class="mt-6 px-4 py-2 text-xs font-semibold text-text-gray">CUSTOMER MANAGEMENT</div>
+                <div class="sidebar-section mt-6 relative group">
 
-                <a href="{{ route('admin.leads.today') }}"
-                    class="nav-link flex items-center px-4 py-3 rounded-lg mb-1 {{ request()->routeIs('admin.leads.today') ? 'active' : '' }}"
-                    x-bind:title="sidebarCollapsed ? 'Today\'s Leads' : ''">
-                    <svg class="w-5 h-5 mr-3 flex-shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                        <rect x="3" y="4" width="18" height="18" rx="2" ry="2" stroke-width="2"></rect>
-                        <line x1="16" y1="2" x2="16" y2="6" stroke-width="2"></line>
-                        <line x1="8" y1="2" x2="8" y2="6" stroke-width="2"></line>
-                        <line x1="3" y1="10" x2="21" y2="10" stroke-width="2"></line>
-                        <circle cx="12" cy="15" r="2" stroke-width="2"></circle>
-                        <path stroke-width="2" d="M8 20c1.5-2 6.5-2 8 0"></path>
-                    </svg>
-                    <span class="nav-link-text">Today's Leads</span>
-                </a>
+                    <!-- Expanded -->
+                    <div x-show="!sidebarCollapsed"
+                        class="px-4 py-3 text-md rounded-md bg-blue font-semibold text-text-gray">
+                        CUSTOMER MANAGEMENT
+                    </div>
 
-                <a href="{{ route('admin.leads.index') }}"
-                    class="nav-link flex items-center px-4 py-3 rounded-lg mb-1 {{ request()->routeIs('admin.leads.index') && !request()->routeIs('admin.leads.today') ? 'active' : '' }}"
-                    x-bind:title="sidebarCollapsed ? 'Leads' : ''">
-                    <svg class="w-5 h-5 mr-3 flex-shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                        <circle cx="9" cy="8" r="3" stroke-width="2"></circle>
-                        <circle cx="17" cy="8" r="3" stroke-width="2"></circle>
-                        <path stroke-width="2" d="M5 20c0-3 4-4 4-4s4 1 4 4"></path>
-                        <path stroke-width="2" d="M13 20c0-3 4-4 4-4s4 1 4 4"></path>
-                    </svg>
-                    <span class="nav-link-text">Leads</span>
-                </a>
+                    <!-- Collapsed -->
+                    <div x-show="sidebarCollapsed"
+                        class="flex items-center justify-center py-3 rounded-md bg-blue cursor-pointer">
 
-                <a href="{{ route('admin.customers.today') }}"
-                    class="nav-link flex items-center px-4 py-3 rounded-lg mb-1 {{ request()->routeIs('admin.customers.today') ? 'active' : '' }}"
-                    x-bind:title="sidebarCollapsed ? 'Today\'s Customers' : ''">
-                    <svg class="w-5 h-5 mr-3 flex-shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
-                            d="M8 7V3m8 4V3m-9 8h10M5 21h14a2 2 0 002-2V7a2 2 0 00-2-2H5a2 2 0 00-2 2v12a2 2 0 002 2z">
-                        </path>
-                    </svg>
-                    <span class="nav-link-text">Today's Customers</span>
-                </a>
+                        <svg class="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M17 20h5v-2a3 3 0 00-5.356-1.857
+                   M17 20H7m10 0v-2c0-.656-.126-1.283-.356-1.857
+                   M7 20H2v-2a3 3 0 015.356-1.857
+                   M7 20v-2c0-.656.126-1.283.356-1.857
+                   m0 0a5.002 5.002 0 019.288 0
+                   M15 7a3 3 0 11-6 0 3 3 0 016 0z" />
+                        </svg>
+
+                    </div>
+
+                    <!-- Tooltip -->
+                    {{-- <div x-show="sidebarCollapsed" class="sidebar-section-tooltip">
+                        CUSTOMER MANAGEMENT
+                    </div> --}}
+
+                </div>
+
+                {{-- <a href="{{ route('admin.leads.today') }}"
+                class="nav-link flex items-center px-4 py-3 rounded-lg mb-1
+                {{ request()->routeIs('admin.leads.today') ? 'active' : '' }}"
+                x-bind:title="sidebarCollapsed ? 'Today\'s Leads' : ''">
+                <svg class="w-5 h-5 mr-3 flex-shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                    <rect x="3" y="4" width="18" height="18" rx="2" ry="2" stroke-width="2"></rect>
+                    <line x1="16" y1="2" x2="16" y2="6" stroke-width="2"></line>
+                    <line x1="8" y1="2" x2="8" y2="6" stroke-width="2"></line>
+                    <line x1="3" y1="10" x2="21" y2="10" stroke-width="2"></line>
+                    <circle cx="12" cy="15" r="2" stroke-width="2"></circle>
+                    <path stroke-width="2" d="M8 20c1.5-2 6.5-2 8 0"></path>
+                </svg>
+                <span class="nav-link-text font-semibold text-lg">Today's Leads</span>
+                </a> --}}
+
+                @if (Auth::check() && Auth::user()->isAdmin())
+                    <a href="{{ route('admin.leads.index') }}"
+                        class="nav-link flex items-center px-4 py-3 rounded-lg mb-1 {{ request()->routeIs('admin.leads.index') && !request()->routeIs('admin.leads.today') ? 'active' : '' }}"
+                        x-bind:title="sidebarCollapsed ? 'Leads' : ''">
+                        <svg class="w-5 h-5 mr-3 flex-shrink-0" fill="none" stroke="currentColor"
+                            viewBox="0 0 24 24">
+                            <circle cx="9" cy="8" r="3" stroke-width="2"></circle>
+                            <circle cx="17" cy="8" r="3" stroke-width="2"></circle>
+                            <path stroke-width="2" d="M5 20c0-3 4-4 4-4s4 1 4 4"></path>
+                            <path stroke-width="2" d="M13 20c0-3 4-4 4-4s4 1 4 4"></path>
+                        </svg>
+                        <span class="nav-link-text font-semibold text-lg">Leads</span>
+                    </a>
+                @endif
+
+                {{-- <a href="{{ route('admin.customers.today') }}"
+                class="nav-link flex items-center px-4 py-3 rounded-lg mb-1
+                {{ request()->routeIs('admin.customers.today') ? 'active' : '' }}"
+                x-bind:title="sidebarCollapsed ? 'Today\'s Customers' : ''">
+                <svg class="w-5 h-5 mr-3 flex-shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
+                        d="M8 7V3m8 4V3m-9 8h10M5 21h14a2 2 0 002-2V7a2 2 0 00-2-2H5a2 2 0 00-2 2v12a2 2 0 002 2z">
+                    </path>
+                </svg>
+                <span class="nav-link-text font-semibold text-lg">Today's Customers</span>
+                </a> --}}
 
                 <a href="{{ route('admin.customers.index') }}"
                     class="nav-link flex items-center px-4 py-3 rounded-lg mb-1 {{ request()->routeIs('admin.customers.index') && !request()->routeIs('admin.customers.today') ? 'active' : '' }}"
                     x-bind:title="sidebarCollapsed ? 'Customers' : ''">
-                    <svg class="w-5 h-5 mr-3 flex-shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                    <svg class="w-5 h-5 mr-3 flex-shrink-0" fill="none" stroke="currentColor"
+                        viewBox="0 0 24 24">
                         <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
                             d="M17 20h5v-2a3 3 0 00-5.356-1.857M17 20H7m10 0v-2c0-.656-.126-1.283-.356-1.857M7 20H2v-2a3 3 0 015.356-1.857M7 20v-2c0-.656.126-1.283.356-1.857m0 0a5.002 5.002 0 019.288 0M15 7a3 3 0 11-6 0 3 3 0 016 0zm6 3a2 2 0 11-4 0 2 2 0 014 0zM7 10a2 2 0 11-4 0 2 2 0 014 0z">
                         </path>
                     </svg>
-                    <span class="nav-link-text">Customers</span>
+                    <span class="nav-link-text font-semibold text-lg">Customers</span>
                 </a>
 
                 <a href="{{ route('admin.customers.create') }}"
                     class="nav-link flex items-center px-4 py-3 rounded-lg mb-1 {{ request()->routeIs('admin.customers.create') ? 'active' : '' }}"
                     x-bind:title="sidebarCollapsed ? 'Create An Account' : ''">
-                    <svg class="w-5 h-5 mr-3 flex-shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                    <svg class="w-5 h-5 mr-3 flex-shrink-0" fill="none" stroke="currentColor"
+                        viewBox="0 0 24 24">
                         <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 4v16m8-8H4">
                         </path>
                     </svg>
-                    <span class="nav-link-text">Create An Account</span>
+                    <span class="nav-link-text font-semibold text-lg">Create An Account</span>
                 </a>
 
-                {{-- Documents Section --}}
-                <div class="mt-6 px-4 py-2 text-xs font-semibold text-text-gray">DOCUMENTS</div>
+                <div class="sidebar-section mt-6 relative group">
+
+                    <!-- Expanded -->
+                    <div x-show="!sidebarCollapsed"
+                        class="px-4 py-3 text-md rounded-md bg-blue font-semibold text-text-gray">
+                        DOCUMENTS
+                    </div>
+
+                    <!-- Collapsed -->
+                    <div x-show="sidebarCollapsed"
+                        class="flex items-center justify-center py-3 rounded-md bg-blue cursor-pointer">
+
+                        <svg class="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
+                                d="M9 12h6m-6 4h6m2 5H7a2 2 0 01-2-2V5a2 2 0 012-2h6l5 5v11a2 2 0 01-2 2z" />
+                        </svg>
+
+                    </div>
+
+                    <!-- Tooltip -->
+                    {{--
+                        <div x-show="sidebarCollapsed" class="sidebar-section-tooltip">
+                            DOCUMENTS
+                        </div> 
+                    --}}
+
+                </div>
 
                 <a href="{{ route('admin.application-documents.index') }}"
                     class="nav-link flex items-center px-4 py-3 rounded-lg mb-1 {{ request()->routeIs('admin.application-documents.*') ? 'active' : '' }}"
@@ -700,185 +1032,508 @@
                             d="M9 12h6m-6 4h6m2 5H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z">
                         </path>
                     </svg>
-                    <span class="nav-link-text">Application Documents</span>
+                    <span class="nav-link-text font-semibold text-lg">Application Documents</span>
                 </a>
 
                 <a href="{{ route('admin.final-details.index') }}"
                     class="nav-link flex items-center px-4 py-3 rounded-lg mb-1 {{ request()->routeIs('admin.final-details.*') ? 'active' : '' }}"
                     x-bind:title="sidebarCollapsed ? 'Final Details' : ''">
-                    <svg class="w-5 h-5 mr-3 flex-shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                        <rect x="9" y="2" width="6" height="4" rx="1" ry="1" stroke-width="2"></rect>
+                    <svg class="w-5 h-5 mr-3 flex-shrink-0" fill="none" stroke="currentColor"
+                        viewBox="0 0 24 24">
+                        <rect x="9" y="2" width="6" height="4" rx="1" ry="1"
+                            stroke-width="2"></rect>
                         <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
                             d="M9 4H7a2 2 0 00-2 2v14a2 2 0 002 2h10a2 2 0 002-2V6a2 2 0 00-2-2h-2" />
                         <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 12h6M9 16h6" />
                     </svg>
-                    <span class="nav-link-text">Final Details</span>
+                    <span class="nav-link-text font-semibold text-lg">Final Details</span>
                 </a>
 
                 <a href="{{ route('admin.appointment-letters.index') }}"
                     class="nav-link flex items-center px-4 py-3 rounded-lg mb-1 {{ request()->routeIs('admin.appointment-letters.*') ? 'active' : '' }}"
                     x-bind:title="sidebarCollapsed ? 'Appointment Letters' : ''">
-                    <svg class="w-5 h-5 mr-3 flex-shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                    <svg class="w-5 h-5 mr-3 flex-shrink-0" fill="none" stroke="currentColor"
+                        viewBox="0 0 24 24">
                         <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
                             d="M9 5h6m2 0a2 2 0 012 2v12a2 2 0 01-2 2H7a2 2 0 01-2-2V7a2 2 0 012-2m2 0a2 2 0 104 0 2 2 0 00-4 0zm-1 9l2 2 4-4">
                         </path>
                     </svg>
-                    <span class="nav-link-text">Appointment Letters</span>
+                    <span class="nav-link-text font-semibold text-lg">Appointment Letters</span>
                 </a>
 
-                {{-- Application Section --}}
-                <div class="mt-6 px-4 py-2 text-xs font-semibold text-text-gray">APPLICATION</div>
+                <div class="sidebar-section mt-6 relative group">
+
+                    <!-- Expanded -->
+                    <div x-show="!sidebarCollapsed"
+                        class="px-4 py-3 text-md rounded-md bg-blue font-semibold text-text-gray">
+                        APPLICATION
+                    </div>
+
+                    <!-- Collapsed -->
+                    <div x-show="sidebarCollapsed"
+                        class="flex items-center justify-center py-3 rounded-md bg-blue cursor-pointer">
+
+                        <svg class="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
+                                d="M9 12h6m-6 4h6m2 5H7a2 2 0 01-2-2V5a2 2 0 012-2h6l5 5v11a2 2 0 01-2 2z" />
+                        </svg>
+
+                    </div>
+
+                    <!-- Tooltip -->
+                    {{--
+                        <div x-show="sidebarCollapsed" class="sidebar-section-tooltip">
+                            APPLICATION
+                        </div> 
+                        --}}
+
+                </div>
 
                 <a href="{{ route('admin.application.status') }}"
                     class="nav-link flex items-center px-4 py-3 rounded-lg mb-1 {{ request()->routeIs('admin.application.status') ? 'active' : '' }}"
                     x-bind:title="sidebarCollapsed ? 'All Applications' : ''">
-                    <svg xmlns="http://www.w3.org/2000/svg" class="h-5 w-5 mr-3 flex-shrink-0" fill="none"
-                        viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+                    <svg class="h-5 w-5 mr-3 flex-shrink-0 icon-application" fill="none" viewBox="0 0 24 24"
+                        stroke="currentColor" stroke-width="2">
                         <path stroke-linecap="round" stroke-linejoin="round"
                             d="M9 12h6m-6 4h6m-6-8h6M5 4h14a2 2 0 012 2v12a2 2 0 01-2 2H5a2 2 0 01-2-2V6a2 2 0 012-2z" />
                     </svg>
-                    <span class="nav-link-text">All Applications</span>
+
+                    <span class="nav-link-text font-semibold text-lg">All Applications</span>
                 </a>
 
-                <a href="{{ route('admin.application.status.new') }}"
-                    class="nav-link flex items-center px-4 py-3 rounded-lg mb-1 {{ request()->routeIs('admin.application.status.new') ? 'active' : '' }}"
-                    x-bind:title="sidebarCollapsed ? 'New Applications' : ''">
-                    <svg xmlns="http://www.w3.org/2000/svg" class="h-5 w-5 mr-3 flex-shrink-0" fill="none"
-                        viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
-                        <path stroke-linecap="round" stroke-linejoin="round" d="M12 4v16m8-8H4" />
-                        <path stroke-linecap="round" stroke-linejoin="round" d="M4 4h16v16H4V4z" />
-                    </svg>
-                    <span class="nav-link-text">New Applications</span>
-                </a>
-
-                <a href="{{ route('admin.application.status.current') }}"
-                    class="nav-link flex items-center px-4 py-3 rounded-lg mb-1 {{ request()->routeIs('admin.application.status.current') ? 'active' : '' }}"
-                    x-bind:title="sidebarCollapsed ? 'Current Applications' : ''">
-                    <svg xmlns="http://www.w3.org/2000/svg" class="h-5 w-5 mr-3 flex-shrink-0" fill="none"
-                        viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
-                        <path stroke-linecap="round" stroke-linejoin="round" d="M12 8v4l3 3" />
-                        <circle cx="12" cy="12" r="9" stroke-width="2" />
-                    </svg>
-                    <span class="nav-link-text">Current Applications</span>
-                </a>
-
-                <a href="{{ route('admin.application.status.completed') }}"
-                    class="nav-link flex items-center px-4 py-3 rounded-lg mb-1 {{ request()->routeIs('admin.application.status.completed') ? 'active' : '' }}"
-                    x-bind:title="sidebarCollapsed ? 'Completed Applications' : ''">
-                    <svg xmlns="http://www.w3.org/2000/svg" class="h-5 w-5 mr-3 flex-shrink-0" fill="none"
-                        viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
-                        <path stroke-linecap="round" stroke-linejoin="round" d="M9 12l2 2 4-4" />
+                <a href="{{ route('admin.application.status.verification') }}"
+                    class="nav-link flex items-center px-4 py-3 rounded-lg mb-1 {{ request()->routeIs('admin.application.status.verification') ? 'active' : '' }}"
+                    x-bind:title="sidebarCollapsed ? 'Verification Applications' : ''">
+                    <svg class="h-5 w-5 mr-3 flex-shrink-0 icon-verification" fill="none" viewBox="0 0 24 24"
+                        stroke="currentColor" stroke-width="2">
                         <path stroke-linecap="round" stroke-linejoin="round"
-                            d="M9 5h6m2 0a2 2 0 012 2v12a2 2 0 01-2 2H7a2 2 0 01-2-2V7a2 2 0 012-2h2z" />
+                            d="M12 3l7 4v5c0 4.5-3 7.5-7 9-4-1.5-7-4.5-7-9V7l7-4z" />
+                        <path stroke-linecap="round" stroke-linejoin="round" d="M9 12l2 2 4-4" />
                     </svg>
-                    <span class="nav-link-text">Completed Applications</span>
+
+                    <span class="nav-link-text font-semibold text-lg">Verification Applications</span>
                 </a>
 
-                <div class="mt-6 px-4 py-2 text-xs font-semibold text-text-gray">SYSTEM</div>
-
-                <a href="{{ route('admin.otps.index') }}"
-                    class="nav-link flex items-center px-4 py-3 rounded-lg mb-1 {{ request()->routeIs('admin.otps.*') ? 'active' : '' }}"
-                    x-bind:title="sidebarCollapsed ? 'OTP Management' : ''">
-                    <svg class="w-5 h-5 mr-3 flex-shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
-                            d="M12 15v2m-6 4h12a2 2 0 002-2v-6a2 2 0 00-2-2H6a2 2 0 00-2 2v6a2 2 0 002 2zm10-10V7a4 4 0 00-8 0v4h8z">
-                        </path>
+                <a href="{{ route('admin.application.status.appointment') }}"
+                    class="nav-link flex items-center px-4 py-3 rounded-lg mb-1 {{ request()->routeIs('admin.application.status.appointment') ? 'active' : '' }}"
+                    x-bind:title="sidebarCollapsed ? 'Appointment Applications' : ''">
+                    <svg class="h-5 w-5 mr-3 flex-shrink-0 icon-appointment" fill="none" viewBox="0 0 24 24"
+                        stroke="currentColor" stroke-width="2">
+                        <rect x="3" y="4" width="18" height="17" rx="2" />
+                        <path stroke-linecap="round" d="M16 2v4M8 2v4M3 10h18" />
+                        <path stroke-linecap="round" stroke-linejoin="round" d="M8 15l2 2 4-4" />
                     </svg>
-                    <span class="nav-link-text">OTP Management</span>
+
+                    <span class="nav-link-text font-semibold text-lg">Appointment Applications</span>
                 </a>
 
-                <a href="{{ route('admin.invoices.index') }}"
-                    class="nav-link flex items-center px-4 py-3 rounded-lg mb-1 {{ request()->routeIs('admin.invoices.*') ? 'active' : '' }}"
-                    x-bind:title="sidebarCollapsed ? 'Invoice List' : ''">
-                    <svg class="w-5 h-5 mr-3 flex-shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
-                            d="M9 12h6m-6 4h6M9 8h6m2 12H7a2 2 0 01-2-2V6a2 2 0 012-2h5l5 5v9a2 2 0 01-2 2z">
-                        </path>
+                <a href="{{ route('admin.application.status.success') }}"
+                    class="nav-link flex items-center px-4 py-3 rounded-lg mb-1 {{ request()->routeIs('admin.application.status.success') ? 'active' : '' }}"
+                    x-bind:title="sidebarCollapsed ? 'Success Applications' : ''">
+                    <svg class="h-5 w-5 mr-3 flex-shrink-0 icon-success" fill="none" viewBox="0 0 24 24"
+                        stroke="currentColor" stroke-width="2">
+                        <circle cx="12" cy="12" r="9" />
+                        <path stroke-linecap="round" stroke-linejoin="round" d="M8 12l2.5 2.5L16 9" />
                     </svg>
-                    <span class="nav-link-text">Invoice List</span>
+
+                    <span class="nav-link-text font-semibold text-lg">Success Applications</span>
                 </a>
 
-                <a href="{{ route('admin.gst.index') }}"
-                    class="nav-link flex items-center px-4 py-3 rounded-lg mb-1 {{ request()->routeIs('admin.gst.*') ? 'active' : '' }}"
-                    x-bind:title="sidebarCollapsed ? 'GST Data' : ''">
-                    <svg class="w-5 h-5 mr-3 flex-shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                        <path stroke-width="2" d="M14 2H6a2 2 0 00-2 2v16a2 2 0 002 2h12a2 2 0 002-2V8z" />
-                        <path stroke-width="2" d="M14 2v6h6" />
-                        <path stroke-width="2" d="M8 17v-4M12 17v-6M16 17v-2" />
+                <a href="{{ route('admin.application.status.failed') }}"
+                    class="nav-link flex items-center px-4 py-3 rounded-lg mb-1 {{ request()->routeIs('admin.application.status.failed') ? 'active' : '' }}"
+                    x-bind:title="sidebarCollapsed ? 'Failed Applications' : ''">
+                    <svg class="h-5 w-5 mr-3 flex-shrink-0 icon-failed" fill="none" viewBox="0 0 24 24"
+                        stroke="currentColor" stroke-width="2">
+                        <circle cx="12" cy="12" r="9" />
+                        <path stroke-linecap="round" stroke-linejoin="round" d="M9 9l6 6M15 9l-6 6" />
                     </svg>
-                    <span class="nav-link-text">GST Data</span>
+
+                    <span class="nav-link-text font-semibold text-lg">Failed Applications</span>
                 </a>
 
-                <a href="{{ route('admin.dnd.index') }}"
-                    class="nav-link flex items-center px-4 py-3 rounded-lg mb-1 {{ request()->routeIs('admin.dnd.*') ? 'active' : '' }}"
-                    x-bind:title="sidebarCollapsed ? 'DND List' : ''">
-                    <svg class="w-5 h-5 mr-3 flex-shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                        <circle cx="12" cy="12" r="9" stroke-width="2"></circle>
-                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M5 5l14 14"></path>
+                <a href="{{ route('admin.application.status.insufficient') }}"
+                    class="nav-link flex items-center px-4 py-3 rounded-lg mb-1 {{ request()->routeIs('admin.application.status.insufficient') ? 'active' : '' }}"
+                    x-bind:title="sidebarCollapsed ? 'Insufficient Applications' : ''">
+                    <svg class="h-5 w-5 mr-3 flex-shrink-0 icon-insufficient" fill="none" viewBox="0 0 24 24"
+                        stroke="currentColor" stroke-width="2">
+                        <path stroke-linecap="round" stroke-linejoin="round" d="M12 3l9 17H3L12 3z" />
+                        <path stroke-linecap="round" d="M12 9v4" />
+                        <path stroke-linecap="round" d="M12 16h.01" />
                     </svg>
-                    <span class="nav-link-text">DND List</span>
+
+                    <span class="nav-link-text font-semibold text-lg">Insufficient Applications</span>
                 </a>
 
-                <div class="mt-6 px-4 py-2 text-xs font-semibold text-text-gray">OFFER</div>
+                <a href="{{ route('admin.application.status.refund') }}"
+                    class="nav-link flex items-center px-4 py-3 rounded-lg mb-1 {{ request()->routeIs('admin.application.status.refund') ? 'active' : '' }}"
+                    x-bind:title="sidebarCollapsed ? 'Refund Applications' : ''">
+                    <svg class="h-5 w-5 mr-3 flex-shrink-0 icon-refund" fill="none" viewBox="0 0 24 24"
+                        stroke="currentColor" stroke-width="2">
+                        <path stroke-linecap="round" stroke-linejoin="round" d="M4 7h12l-3-3M16 7l-3 3" />
+                        <path stroke-linecap="round" stroke-linejoin="round" d="M20 17H8l3 3M8 17l3-3" />
+                    </svg>
+
+                    <span class="nav-link-text font-semibold text-lg">Refund Applications</span>
+                </a>
+
+                <a href="{{ route('admin.application.status.passportReceived') }}"
+                    class="nav-link flex items-center px-4 py-3 rounded-lg mb-1 {{ request()->routeIs('admin.application.status.passportReceived') ? 'active' : '' }}"
+                    x-bind:title="sidebarCollapsed ? 'Passport Received Applications' : ''">
+                    <svg class="h-5 w-5 mr-3 flex-shrink-0" fill="none" viewBox="0 0 24 24" stroke="currentColor"
+                        stroke-width="2">
+
+                        <!-- Document -->
+                        <path stroke-linecap="round" stroke-linejoin="round" d="M6 3h8l4 4v14H6V3z" />
+
+                        <!-- Document fold -->
+                        <path stroke-linecap="round" stroke-linejoin="round" d="M14 3v5h5" />
+
+                        <!-- Received arrow -->
+                        <path stroke-linecap="round" stroke-linejoin="round" d="M12 10v7" />
+
+                        <path stroke-linecap="round" stroke-linejoin="round" d="m9 14 3 3 3-3" />
+                    </svg>
+
+                    <span class="nav-link-text font-semibold text-lg">Passport Received Applications</span>
+                </a>
+
+                <!-- <div class="mt-6 px-4 py-3 text-md rounded-md bg-blue font-semibold text-text-gray">INVOICES</div> -->
+                @if (Auth::check() && Auth::user()->isAdmin())
+                    <div class="sidebar-section mt-6 relative group">
+
+                        <!-- Expanded -->
+                        <div x-show="!sidebarCollapsed"
+                            class="px-4 py-3 text-md rounded-md bg-blue font-semibold text-text-gray">
+                            INVOICES
+                        </div>
+
+                        <!-- Collapsed -->
+                        <div x-show="sidebarCollapsed"
+                            class="flex items-center justify-center py-3 rounded-md bg-blue cursor-pointer">
+
+                            <svg class="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
+                                    d="M9 14h6m-6 4h6m2 3H7a2 2 0 01-2-2V5a2 2 0 012-2h6l5 5v11a2 2 0 01-2 2z" />
+                            </svg>
+
+                        </div>
+
+                        <!-- Tooltip -->
+                        {{--
+    <div x-show="sidebarCollapsed" class="sidebar-section-tooltip">
+        INVOICES
+    </div>
+    --}}
+
+                    </div>
+
+                    <a href="{{ route('admin.invoices.index') }}"
+                        class="nav-link flex items-center px-4 py-3 rounded-lg mb-1 {{ request()->routeIs('admin.invoices.*') ? 'active' : '' }}"
+                        x-bind:title="sidebarCollapsed ? 'Invoice List' : ''">
+                        <svg class="w-5 h-5 mr-3 flex-shrink-0" fill="none" stroke="currentColor"
+                            viewBox="0 0 24 24">
+                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
+                                d="M9 12h6m-6 4h6M9 8h6m2 12H7a2 2 0 01-2-2V6a2 2 0 012-2h5l5 5v9a2 2 0 01-2 2z">
+                            </path>
+                        </svg>
+                        <span class="nav-link-text font-semibold text-lg">Invoice</span>
+                    </a>
+
+                    <a href="{{ route('admin.gst.index') }}"
+                        class="nav-link flex items-center px-4 py-3 rounded-lg mb-1 {{ request()->routeIs('admin.gst.*') ? 'active' : '' }}"
+                        x-bind:title="sidebarCollapsed ? 'GST Data' : ''">
+                        <svg class="w-5 h-5 mr-3 flex-shrink-0" fill="none" stroke="currentColor"
+                            viewBox="0 0 24 24">
+                            <path stroke-width="2" d="M14 2H6a2 2 0 00-2 2v16a2 2 0 002 2h12a2 2 0 002-2V8z" />
+                            <path stroke-width="2" d="M14 2v6h6" />
+                            <path stroke-width="2" d="M8 17v-4M12 17v-6M16 17v-2" />
+                        </svg>
+                        <span class="nav-link-text font-semibold text-lg">GST Data</span>
+                    </a>
+
+                    <a href="{{ route('admin.refund.index') }}"
+                        class="nav-link flex items-center px-4 py-3 rounded-lg mb-1 {{ request()->routeIs('admin.refund.*') ? 'active' : '' }}"
+                        x-bind:title="sidebarCollapsed ? 'Refund Data' : ''">
+                        <svg class="w-5 h-5 mr-3 flex-shrink-0" fill="none" stroke="currentColor"
+                            viewBox="0 0 24 24">
+                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
+                                d="M9 14l-4-4 4-4" />
+
+                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
+                                d="M5 10h9a5 5 0 015 5v1" />
+                        </svg>
+                        <span class="nav-link-text font-semibold text-lg">Refund</span>
+                    </a>
+                @endif
+                @if (Auth::check() && Auth::user()->isAdmin())
+                    <div class="sidebar-section mt-6 relative group">
+
+                        <!-- Expanded -->
+                        <div x-show="!sidebarCollapsed"
+                            class="px-4 py-3 text-md rounded-md bg-blue font-semibold text-text-gray">
+                            REPORTS
+                        </div>
+
+                        <!-- Collapsed -->
+                        <div x-show="sidebarCollapsed"
+                            class="flex items-center justify-center py-3 rounded-md bg-blue cursor-pointer">
+
+                            <svg class="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
+                                    d="M9 17v-2m3 2v-4m3 4v-6m2 8H7a2 2 0 01-2-2V5a2 2 0 012-2h6l5 5v11a2 2 0 01-2 2z" />
+                            </svg>
+
+                        </div>
+
+                        <!-- Tooltip -->
+                        {{--
+    <div x-show="sidebarCollapsed" class="sidebar-section-tooltip">
+        REPORTS
+    </div>
+    --}}
+
+                    </div>
+
+                    <a href="{{ route('admin.report.lead') }}"
+                        class="nav-link flex items-center px-4 py-3 rounded-lg mb-1 {{ request()->routeIs('admin.report.lead') ? 'active' : '' }}"
+                        x-bind:title="sidebarCollapsed ? 'Lead List' : ''">
+                        <svg class="w-5 h-5 mr-3 flex-shrink-0" fill="none" stroke="currentColor"
+                            viewBox="0 0 24 24">
+                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
+                                d="M9 12h6m-6 4h6M9 8h6m2 12H7a2 2 0 01-2-2V6a2 2 0 012-2h5l5 5v9a2 2 0 01-2 2z">
+                            </path>
+                        </svg>
+                        <span class="nav-link-text font-semibold text-lg">Lead</span>
+                    </a>
+
+
+                    <a href="{{ route('admin.report.customer') }}"
+                        class="nav-link flex items-center px-4 py-3 rounded-lg mb-1 {{ request()->routeIs('admin.report.customer') ? 'active' : '' }}"
+                        x-bind:title="sidebarCollapsed ? 'Customer List' : ''">
+                        <svg class="w-5 h-5 mr-3 flex-shrink-0" fill="none" stroke="currentColor"
+                            viewBox="0 0 24 24">
+                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
+                                d="M9 12h6m-6 4h6M9 8h6m2 12H7a2 2 0 01-2-2V6a2 2 0 012-2h5l5 5v9a2 2 0 01-2 2z">
+                            </path>
+                        </svg>
+                        <span class="nav-link-text font-semibold text-lg">Customer</span>
+                    </a>
+
+                    <a href="{{ route('admin.report.service') }}"
+                        class="nav-link flex items-center px-4 py-3 rounded-lg mb-1 {{ request()->routeIs('admin.report.service') ? 'active' : '' }}"
+                        x-bind:title="sidebarCollapsed ? 'Service List' : ''">
+                        <svg class="w-5 h-5 mr-3 flex-shrink-0" fill="none" stroke="currentColor"
+                            viewBox="0 0 24 24">
+                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
+                                d="M9 12h6m-6 4h6M9 8h6m2 12H7a2 2 0 01-2-2V6a2 2 0 012-2h5l5 5v9a2 2 0 01-2 2z">
+                            </path>
+                        </svg>
+                        <span class="nav-link-text font-semibold text-lg">Service</span>
+                    </a>
+
+                    <a href="{{ route('admin.report.invoice') }}"
+                        class="nav-link flex items-center px-4 py-3 rounded-lg mb-1 {{ request()->routeIs('admin.report.invoice') ? 'active' : '' }}"
+                        x-bind:title="sidebarCollapsed ? 'Invoice List' : ''">
+                        <svg class="w-5 h-5 mr-3 flex-shrink-0" fill="none" stroke="currentColor"
+                            viewBox="0 0 24 24">
+                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
+                                d="M9 12h6m-6 4h6M9 8h6m2 12H7a2 2 0 01-2-2V6a2 2 0 012-2h5l5 5v9a2 2 0 01-2 2z">
+                            </path>
+                        </svg>
+                        <span class="nav-link-text font-semibold text-lg">Invoice</span>
+                    </a>
+
+                    <a href="{{ route('admin.report.application-status') }}"
+                        class="nav-link flex items-center px-4 py-3 rounded-lg mb-1 {{ request()->routeIs('admin.report.application-status') ? 'active' : '' }}"
+                        x-bind:title="sidebarCollapsed ? 'Application Statu' : ''">
+                        <svg class="w-5 h-5 mr-3 flex-shrink-0" fill="none" stroke="currentColor"
+                            viewBox="0 0 24 24">
+                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
+                                d="M9 12h6m-6 4h6M9 8h6m2 12H7a2 2 0 01-2-2V6a2 2 0 012-2h5l5 5v9a2 2 0 01-2 2z">
+                            </path>
+                        </svg>
+                        <span class="nav-link-text font-semibold text-lg">Application Status</span>
+                    </a>
+                @endif
+                <div class="sidebar-section mt-6 relative group">
+
+                    <!-- Expanded -->
+                    <div x-show="!sidebarCollapsed"
+                        class="px-4 py-3 text-md rounded-md bg-blue font-semibold text-text-gray">
+                        OFFER
+                    </div>
+
+                    <!-- Collapsed -->
+                    <div x-show="sidebarCollapsed"
+                        class="flex items-center justify-center py-3 rounded-md bg-blue cursor-pointer">
+
+                        <svg class="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
+                                d="M9 14l2 2 4-4m5-3v8a2 2 0 01-2 2H6a2 2 0 01-2-2V7a2 2 0 012-2h6l5 5h2a2 2 0 012 2z" />
+                        </svg>
+
+                    </div>
+
+                    <!-- Tooltip -->
+                    {{--
+    <div x-show="sidebarCollapsed" class="sidebar-section-tooltip">
+        OFFER
+    </div>
+    --}}
+
+                </div>
 
                 <a href="{{ route('admin.card-offers.index') }}"
                     class="nav-link flex items-center px-4 py-3 rounded-lg mb-1 {{ request()->routeIs('admin.card-offers.*') ? 'active' : '' }}"
                     x-bind:title="sidebarCollapsed ? 'Card Offer' : ''">
-                    <svg class="w-5 h-5 mr-3 flex-shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                        <rect x="2" y="5" width="20" height="14" rx="2" ry="2" stroke-width="2"></rect>
+                    <svg class="w-5 h-5 mr-3 flex-shrink-0" fill="none" stroke="currentColor"
+                        viewBox="0 0 24 24">
+                        <rect x="2" y="5" width="20" height="14" rx="2" ry="2"
+                            stroke-width="2"></rect>
                         <line x1="2" y1="10" x2="22" y2="10" stroke-width="2"></line>
-                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M7 15h2m4 0h4"></path>
-                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M16 3l5 5-5 5"></path>
+                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M7 15h2m4 0h4">
+                        </path>
+                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M16 3l5 5-5 5">
+                        </path>
                     </svg>
-                    <span class="nav-link-text">Card Offer</span>
+                    <span class="nav-link-text font-semibold text-lg">Card Offer</span>
                 </a>
 
                 <a href="{{ route('admin.star-offers.index') }}"
                     class="nav-link flex items-center px-4 py-3 rounded-lg mb-1 {{ request()->routeIs('admin.star-offers.*') ? 'active' : '' }}"
                     x-bind:title="sidebarCollapsed ? 'Star Offer' : ''">
-                    <svg class="w-5 h-5 mr-3 flex-shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                        <rect x="2" y="5" width="20" height="14" rx="2" ry="2" stroke-width="2"></rect>
+                    <svg class="w-5 h-5 mr-3 flex-shrink-0" fill="none" stroke="currentColor"
+                        viewBox="0 0 24 24">
+                        <rect x="2" y="5" width="20" height="14" rx="2" ry="2"
+                            stroke-width="2"></rect>
                         <line x1="2" y1="10" x2="22" y2="10" stroke-width="2"></line>
-                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M7 15h2m4 0h4"></path>
-                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M16 3l5 5-5 5"></path>
+                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M7 15h2m4 0h4">
+                        </path>
+                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M16 3l5 5-5 5">
+                        </path>
                     </svg>
-                    <span class="nav-link-text">Star Offer</span>
+                    <span class="nav-link-text font-semibold text-lg">Star Offer</span>
                 </a>
 
-                <div class="mt-6 px-4 py-2 text-xs font-semibold text-text-gray">PAYMENT GATEWAY LOG</div>
+                <a href="{{ route('admin.bumper-offers.index') }}"
+                    class="nav-link flex items-center px-4 py-3 rounded-lg mb-1 {{ request()->routeIs('admin.bumper-offers.*') ? 'active' : '' }}"
+                    x-bind:title="sidebarCollapsed ? 'Bumper Offer' : ''">
+                    <svg class="w-5 h-5 mr-3 flex-shrink-0" fill="none" stroke="currentColor"
+                        viewBox="0 0 24 24">
+                        <rect x="2" y="5" width="20" height="14" rx="2" ry="2"
+                            stroke-width="2"></rect>
+                        <line x1="2" y1="10" x2="22" y2="10" stroke-width="2"></line>
+                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M7 15h2m4 0h4">
+                        </path>
+                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M16 3l5 5-5 5">
+                        </path>
+                    </svg>
+                    <span class="nav-link-text font-semibold text-lg">Bumper Offer</span>
+                </a>
+
+                <div class="sidebar-section mt-6 relative group">
+
+                    <!-- Expanded -->
+                    <div x-show="!sidebarCollapsed"
+                        class="px-4 py-3 text-md rounded-md bg-blue font-semibold text-text-gray">
+                        PAYMENT GATEWAY LOG
+                    </div>
+
+                    <!-- Collapsed -->
+                    <div x-show="sidebarCollapsed"
+                        class="flex items-center justify-center py-3 rounded-md bg-blue cursor-pointer">
+
+                        <svg class="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
+                                d="M9 14h6m-6 4h6m2 3H7a2 2 0 01-2-2V5a2 2 0 012-2h6l5 5v11a2 2 0 01-2 2z" />
+                        </svg>
+
+                    </div>
+
+                    <!-- Tooltip -->
+                    {{--
+    <div x-show="sidebarCollapsed" class="sidebar-section-tooltip">
+        PAYMENT GATEWAY LOG
+    </div>
+    --}}
+
+                </div>
 
                 <a href="{{ route('admin.razorpay-logs.index') }}"
                     class="nav-link flex items-center px-4 py-3 rounded-lg mb-1 {{ request()->routeIs('admin.razorpay-logs.*') ? 'active' : '' }}"
                     x-bind:title="sidebarCollapsed ? 'Razorpay Log' : ''">
-                    <svg class="w-5 h-5 mr-3 flex-shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                        <rect x="2" y="5" width="20" height="14" rx="2" ry="2" stroke-width="2"></rect>
+                    <svg class="w-5 h-5 mr-3 flex-shrink-0" fill="none" stroke="currentColor"
+                        viewBox="0 0 24 24">
+                        <rect x="2" y="5" width="20" height="14" rx="2" ry="2"
+                            stroke-width="2"></rect>
                         <line x1="2" y1="10" x2="22" y2="10" stroke-width="2"></line>
                     </svg>
-                    <span class="nav-link-text">Razorpay Log</span>
+                    <span class="nav-link-text font-semibold text-lg">Razorpay Log</span>
                 </a>
 
                 <a href="{{ route('admin.cashfree-logs.index') }}"
                     class="nav-link flex items-center px-4 py-3 rounded-lg mb-1 {{ request()->routeIs('admin.cashfree-logs.*') ? 'active' : '' }}"
                     x-bind:title="sidebarCollapsed ? 'Cashfree Log' : ''">
-                    <svg class="w-5 h-5 mr-3 flex-shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                        <rect x="2" y="5" width="20" height="14" rx="2" ry="2" stroke-width="2"></rect>
+                    <svg class="w-5 h-5 mr-3 flex-shrink-0" fill="none" stroke="currentColor"
+                        viewBox="0 0 24 24">
+                        <rect x="2" y="5" width="20" height="14" rx="2" ry="2"
+                            stroke-width="2"></rect>
                         <line x1="2" y1="10" x2="22" y2="10" stroke-width="2"></line>
                     </svg>
-                    <span class="nav-link-text">Cashfree Log</span>
+                    <span class="nav-link-text font-semibold text-lg">Cashfree Log</span>
                 </a>
 
-                <a href="{{ route('admin.zaakpay-logs.index') }}"
-                    class="nav-link flex items-center px-4 py-3 rounded-lg mb-1 {{ request()->routeIs('admin.zaakpay-logs.*') ? 'active' : '' }}"
-                    x-bind:title="sidebarCollapsed ? 'Zaakpay Log' : ''">
-                    <svg class="w-5 h-5 mr-3 flex-shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                        <rect x="2" y="5" width="20" height="14" rx="2" ry="2" stroke-width="2"></rect>
+                <a href="{{ route('admin.phonepe-logs.index') }}"
+                    class="nav-link flex items-center px-4 py-3 rounded-lg mb-1 {{ request()->routeIs('admin.phonepe-logs.*') ? 'active' : '' }}"
+                    x-bind:title="sidebarCollapsed ? 'PhonePe Log' : ''">
+                    <svg class="w-5 h-5 mr-3 flex-shrink-0" fill="none" stroke="currentColor"
+                        viewBox="0 0 24 24">
+                        <rect x="2" y="5" width="20" height="14" rx="2" ry="2"
+                            stroke-width="2"></rect>
                         <line x1="2" y1="10" x2="22" y2="10" stroke-width="2"></line>
                     </svg>
-                    <span class="nav-link-text">Zaakpay Log</span>
+                    <span class="nav-link-text font-semibold text-lg">PhonePe Log</span>
                 </a>
 
-                {{-- Support Section --}}
-                <div class="mt-6 px-4 py-2 text-xs font-semibold text-text-gray">SUPPORT</div>
+                <a href="{{ route('admin.payu-logs.index') }}"
+                    class="nav-link flex items-center px-4 py-3 rounded-lg mb-1 {{ request()->routeIs('admin.payu-logs.*') ? 'active' : '' }}"
+                    x-bind:title="sidebarCollapsed ? 'PayU Log' : ''">
+                    <svg class="w-5 h-5 mr-3 flex-shrink-0" fill="none" stroke="currentColor"
+                        viewBox="0 0 24 24">
+                        <rect x="2" y="5" width="20" height="14" rx="2" ry="2"
+                            stroke-width="2"></rect>
+                        <line x1="2" y1="10" x2="22" y2="10" stroke-width="2"></line>
+                    </svg>
+                    <span class="nav-link-text font-semibold text-lg">PayU Log</span>
+                </a>
+
+                <div class="sidebar-section mt-6 relative group">
+
+                    <!-- Expanded -->
+                    <div x-show="!sidebarCollapsed"
+                        class="px-4 py-3 text-md rounded-md bg-blue font-semibold text-text-gray">
+                        SUPPORT
+                    </div>
+
+                    <!-- Collapsed -->
+                    <div x-show="sidebarCollapsed"
+                        class="flex items-center justify-center py-3 rounded-md bg-blue cursor-pointer">
+
+                        <svg class="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2.5" d="M4 14a8 8 0 0116 0v3a2 2 0 01-2 2h-2v-6h4
+           M4 14v3a2 2 0 002 2h2v-6H4
+           M12 5v2" />
+                        </svg>
+                    </div>
+
+                    <!-- Tooltip -->
+                    {{--
+    <div x-show="sidebarCollapsed" class="sidebar-section-tooltip">
+        SUPPORT
+    </div>
+    --}}
+
+                </div>
 
                 <a href="{{ route('admin.support.customer') }}"
                     class="nav-link flex items-center px-4 py-3 rounded-lg mb-1 {{ request()->routeIs('admin.support.customer') ? 'active' : '' }}"
@@ -886,115 +1541,305 @@
                     <svg class="w-5 h-5 mr-3 flex-shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24"
                         xmlns="http://www.w3.org/2000/svg">
                         <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
-                            d="M18.364 5.636l-3.536 3.536m0 0a3 3 0 104.243 4.243m-4.243-4.243L10.586 1.414m7.778 4.222a3 3 0 00-4.243 0M12 19l9 2-9-18-9 18 9-2zm0 0v-8">
+                            d="M8 10h.01M12 10h.01M16 10h.01M9 16H5a2 2 0 01-2-2V6a2 2 0 012-2h14a2 2 0 012 2v8a2 2 0 01-2 2h-5l-5 5v-5z">
                         </path>
                     </svg>
-                    <span class="nav-link-text">Customer Support</span>
+                    <span class="nav-link-text font-semibold text-lg">Customer Support</span>
                 </a>
 
-                <a href="{{ route('admin.support.guest') }}"
+                <!-- <a href="{{ route('admin.support.guest') }}"
                     class="nav-link flex items-center px-4 py-3 rounded-lg mb-1 {{ request()->routeIs('admin.support.guest') ? 'active' : '' }}"
                     x-bind:title="sidebarCollapsed ? 'Guest Support' : ''">
                     <svg class="w-5 h-5 mr-3 flex-shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24"
                         xmlns="http://www.w3.org/2000/svg">
                         <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
-                            d="M8 10h.01M12 10h.01M16 10h.01M9 16H5a2 2 0 01-2-2V6a2 2 0 012-2h14a2 2 0 012 2v8a2 2 0 01-2 2h-5l-5 5v-5z">
+                            d="M18.364 5.636l-3.536 3.536m0 0a3 3 0 104.243 4.243m-4.243-4.243L10.586 1.414m7.778 4.222a3 3 0 00-4.243 0M12 19l9 2-9-18-9 18 9-2zm0 0v-8">
                         </path>
                     </svg>
-                    <span class="nav-link-text">Guest Support</span>
-                </a>
-
-                <!-- <div class="mt-6 px-4 py-2 text-xs font-semibold text-text-gray">SMS</div>
-
-                <a href="{{ route('admin.otps.index') }}"
-                    class="nav-link flex items-center px-4 py-3 rounded-lg mb-1 {{ request()->routeIs('admin.otps.*') ? 'active' : '' }}"
-                    x-bind:title="sidebarCollapsed ? 'OTP Management' : ''">
-                    <svg class="w-5 h-5 mr-3 flex-shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
-                            d="M12 15v2m-6 4h12a2 2 0 002-2v-6a2 2 0 00-2-2H6a2 2 0 00-2 2v6a2 2 0 002 2zm10-10V7a4 4 0 00-8 0v4h8z">
-                        </path>
-                    </svg>
-                    <span class="nav-link-text">Custom Sms</span>
-                </a>
-
-                <a href="{{ route('admin.otps.index') }}"
-                    class="nav-link flex items-center px-4 py-3 rounded-lg mb-1 {{ request()->routeIs('admin.otps.*') ? 'active' : '' }}"
-                    x-bind:title="sidebarCollapsed ? 'OTP Management' : ''">
-                    <svg class="w-5 h-5 mr-3 flex-shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
-                            d="M12 15v2m-6 4h12a2 2 0 002-2v-6a2 2 0 00-2-2H6a2 2 0 00-2 2v6a2 2 0 002 2zm10-10V7a4 4 0 00-8 0v4h8z">
-                        </path>
-                    </svg>
-                    <span class="nav-link-text">Sms Message</span>
-                </a>
-
-                <a href="{{ route('admin.otps.index') }}"
-                    class="nav-link flex items-center px-4 py-3 rounded-lg mb-1 {{ request()->routeIs('admin.otps.*') ? 'active' : '' }}"
-                    x-bind:title="sidebarCollapsed ? 'OTP Management' : ''">
-                    <svg class="w-5 h-5 mr-3 flex-shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
-                            d="M12 15v2m-6 4h12a2 2 0 002-2v-6a2 2 0 00-2-2H6a2 2 0 00-2 2v6a2 2 0 002 2zm10-10V7a4 4 0 00-8 0v4h8z">
-                        </path>
-                    </svg>
-                    <span class="nav-link-text">Remarketing Log</span>
+                    <span class="nav-link-text font-semibold text-lg">Guest Support</span>
                 </a> -->
 
-                {{-- New Templates Section --}}
-                <div class="mt-6 px-4 py-2 text-xs font-semibold text-text-gray">TEMPLATES</div>
-
-                <a href="{{ route('admin.predefined-messages.index') }}"
-                    class="nav-link flex items-center px-4 py-3 rounded-lg mb-1 {{ request()->routeIs('admin.predefined-messages.*') ? 'active' : '' }}"
-                    x-bind:title="sidebarCollapsed ? 'Predefined Messages' : ''">
-                    <svg class="w-5 h-5 mr-3 flex-shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24"
-                        xmlns="http://www.w3.org/2000/svg">
+                <a href="{{ route('admin.contact.enquiry') }}"
+                    class="nav-link flex items-center px-4 py-3 rounded-lg mb-1 {{ request()->routeIs('admin.contact.enquiry') ? 'active' : '' }}"
+                    x-bind:title="sidebarCollapsed ? 'Contact Enquiry' : ''">
+                    <svg class="w-5 h-5 mr-3 flex-shrink-0" fill="none" stroke="currentColor"
+                        viewBox="0 0 24 24">
                         <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
-                            d="M7 8h10M7 12h4m1 8l-5-5h11.5a2.5 2.5 0 002.5-2.5V7.5a2.5 2.5 0 00-2.5-2.5H5.5A2.5 2.5 0 003 7.5v7.008A2.492 2.492 0 005.5 17H7z">
+                            d="M3 8l7.89 5.26a2 2 0 002.22 0L21 8m-18 0v8a2 2 0 002 2h14a2 2 0 002-2V8m-18 0a2 2 0 012-2h14a2 2 0 012 2">
                         </path>
                     </svg>
-                    <span class="nav-link-text">Predefined Messages</span>
+                    <span class="nav-link-text font-semibold text-lg">Contact Enquiry</span>
                 </a>
 
-                <a href="{{ route('admin.document-types.index') }}"
-                    class="nav-link flex items-center px-4 py-3 rounded-lg mb-1 {{ request()->routeIs('admin.document-types.*') ? 'active' : '' }}"
-                    x-bind:title="sidebarCollapsed ? 'Document Types' : ''">
-                    <svg class="w-5 h-5 mr-3 flex-shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24"
-                        xmlns="http://www.w3.org/2000/svg">
-                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
-                            d="M9 12h6m-6 4h6m2 5H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z">
-                        </path>
-                    </svg>
-                    <span class="nav-link-text">Document Types</span>
-                </a>
-
-                <div class="mt-6 px-4 py-2 text-xs font-semibold text-text-gray">OTHER OPTIONS</div>
-
-                <a href="{{ route('admin.site-options') }}"
-                    class="nav-link flex items-center px-4 py-3 rounded-lg mb-1 {{ request()->routeIs('admin.site-options*') ? 'active' : '' }}"
-                    x-bind:title="sidebarCollapsed ? 'Site Options' : ''">
-                    <svg class="w-5 h-5 mr-3 flex-shrink-0 feather feather-settings" fill="none" stroke="currentColor"
-                        viewBox="0 0 24 24" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-                        <circle cx="12" cy="12" r="3"></circle>
-                        <path
-                            d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 0 1 0 2.83 2 2 0 0 1-2.83 0l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-2 2 2 2 0 0 1-2-2v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 0 1-2.83 0 2 2 0 0 1 0-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1-2-2 2 2 0 0 1 2-2h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 0 1 0-2.83 2 2 0 0 1 2.83 0l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 2-2 2 2 0 0 1 2 2v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 0 1 2.83 0 2 2 0 0 1 0 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 2 2 2 2 0 0 1-2 2h-.09a1.65 1.65 0 0 0-1.51 1z">
-                        </path>
-                    </svg>
-                    <span class="nav-link-text">Site Options</span>
-                </a>
-
-                {{-- Staff Management Section --}}
                 @if (Auth::check() && Auth::user()->isAdmin())
-                <div class="mt-6 px-4 py-2 text-xs font-semibold text-text-gray">STAFF MANAGEMENT</div>
+                    <div class="sidebar-section mt-6 relative group">
 
-                <a href="{{ route('admin.users.index') }}"
-                    class="nav-link flex items-center px-4 py-3 rounded-lg mb-1 {{ request()->routeIs('admin.users.*') ? 'active' : '' }}"
-                    x-bind:title="sidebarCollapsed ? 'Staff Members' : ''">
-                    <svg class="w-5 h-5 mr-3 flex-shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
-                            d="M12 4.354a4 4 0 110 5.292M15 21H3v-1a6 6 0 0112 0v1zm0 0h6v-1a6 6 0 00-9-5.197M13 7a4 4 0 11-8 0 4 4 0 018 0z">
-                        </path>
-                    </svg>
-                    <span class="nav-link-text">Staff Members</span>
-                </a>
+                        <!-- Expanded -->
+                        <div x-show="!sidebarCollapsed"
+                            class="px-4 py-3 text-md rounded-md bg-blue font-semibold text-text-gray">
+                            SMS
+                        </div>
+
+                        <!-- Collapsed -->
+                        <div x-show="sidebarCollapsed"
+                            class="flex items-center justify-center py-3 rounded-md bg-blue cursor-pointer">
+
+                            <svg class="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
+                                    d="M21 11.5a8.38 8.38 0 01-.9 3.8 8.5 8.5 0 01-7.6 4.7 8.38 8.38 0 01-3.8-.9L3 21l1.9-5.7a8.38 8.38 0 01-.9-3.8A8.5 8.5 0 0112.5 3a8.38 8.38 0 013.8.9 8.5 8.5 0 014.7 7.6z" />
+                            </svg>
+
+                        </div>
+
+                        <!-- Tooltip -->
+                        {{--
+    <div x-show="sidebarCollapsed" class="sidebar-section-tooltip">
+        SMS
+    </div>
+    --}}
+
+                    </div>
+
+                    <a href="{{ route('admin.otps.index') }}"
+                        class="nav-link flex items-center px-4 py-3 rounded-lg mb-1 {{ request()->routeIs('admin.otps.*') ? 'active' : '' }}"
+                        x-bind:title="sidebarCollapsed ? 'OTP Management' : ''">
+                        <svg class="w-5 h-5 mr-3 flex-shrink-0" fill="none" stroke="currentColor"
+                            viewBox="0 0 24 24">
+                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
+                                d="M12 15v2m-6 4h12a2 2 0 002-2v-6a2 2 0 00-2-2H6a2 2 0 00-2 2v6a2 2 0 002 2zm10-10V7a4 4 0 00-8 0v4h8z">
+                            </path>
+                        </svg>
+                        <span class="nav-link-text font-semibold text-lg">OTP Management</span>
+                    </a>
+
+                    <a href="{{ route('admin.sms.index') }}"
+                        class="nav-link flex items-center px-4 py-3 rounded-lg mb-1 {{ request()->routeIs('admin.sms.*') ? 'active' : '' }}"
+                        x-bind:title="sidebarCollapsed ? 'SMS Messages' : ''">
+                        <svg class="w-5 h-5 mr-3 flex-shrink-0" fill="none" stroke="currentColor"
+                            viewBox="0 0 24 24">
+                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
+                                d="M8 10h.01M12 10h.01M16 10h.01M21 12c0 4.418-4.03 8-9 8a9.863 9.863 0 01-4-.8L3 20l1.3-3.9A7.93 7.93 0 013 12c0-4.418 4.03-8 9-8s9 3.582 9 8z">
+                            </path>
+                        </svg>
+                        <span class="nav-link-text font-semibold text-lg">SMS Messages</span>
+                    </a>
+
+                    <a href="{{ route('admin.remarketing-logs.index') }}"
+                        class="nav-link flex items-center px-4 py-3 rounded-lg mb-1 {{ request()->routeIs('admin.remarketing-logs.*') ? 'active' : '' }}"
+                        x-bind:title="sidebarCollapsed ? 'Remarketing Logs' : ''">
+                        <svg class="w-5 h-5 mr-3 flex-shrink-0" fill="none" stroke="currentColor"
+                            viewBox="0 0 24 24">
+                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 17v-6">
+                            </path>
+                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M13 17V7">
+                            </path>
+                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M17 17v-3">
+                            </path>
+                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M5 21h14">
+                            </path>
+                        </svg>
+                        <span class="nav-link-text font-semibold text-lg">Remarketing Logs</span>
+                    </a>
+
+                    <a href="{{ route('admin.dnd.index') }}"
+                        class="nav-link flex items-center px-4 py-3 rounded-lg mb-1 {{ request()->routeIs('admin.dnd.*') ? 'active' : '' }}"
+                        x-bind:title="sidebarCollapsed ? 'DND List' : ''">
+                        <svg class="w-5 h-5 mr-3 flex-shrink-0" fill="none" stroke="currentColor"
+                            viewBox="0 0 24 24">
+                            <circle cx="12" cy="12" r="9" stroke-width="2"></circle>
+                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M5 5l14 14">
+                            </path>
+                        </svg>
+                        <span class="nav-link-text font-semibold text-lg">DND List</span>
+                    </a>
+                @endif
+                @if (Auth::check() && Auth::user()->isAdmin())
+                    <div class="sidebar-section mt-6 relative group">
+
+                        <!-- Expanded -->
+                        <div x-show="!sidebarCollapsed"
+                            class="px-4 py-3 text-md rounded-md bg-blue font-semibold text-text-gray">
+                            SCHEDULES SLOTS
+                        </div>
+
+                        <!-- Collapsed -->
+                        <div x-show="sidebarCollapsed"
+                            class="flex items-center justify-center py-3 rounded-md bg-blue cursor-pointer">
+
+                            <svg class="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
+                                    d="M8 7V3m8 4V3m-9 8h10M5 5h14a2 2 0 012 2v12a2 2 0 01-2 2H5a2 2 0 01-2-2V7a2 2 0 012-2zm3 8h2m2 0h2m2 0h2m-8 4h2m2 0h2m2 0h2" />
+                            </svg>
+
+                        </div>
+
+                        <!-- Tooltip -->
+                        {{--
+    <div x-show="sidebarCollapsed" class="sidebar-section-tooltip">
+        SCHEDULES SLOTS
+    </div>
+    --}}
+
+                    </div>
+
+                    <a href="{{ route('admin.schedule-slots.index') }}"
+                        class="nav-link flex items-center px-4 py-3 rounded-lg mb-1 {{ request()->routeIs('admin.schedule-slots.*') ? 'active' : '' }}"
+                        x-bind:title="sidebarCollapsed ? 'Schedule Slots' : ''">
+                        <svg class="w-5 h-5 mr-3 flex-shrink-0" fill="none" stroke="currentColor"
+                            viewBox="0 0 24 24">
+                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
+                                d="M8 7V3m8 4V3m-9 8h10M5 21h14a2 2 0 002-2V7a2 2 0 00-2-2H5a2 2 0 00-2 2v12a2 2 0 002 2z">
+                            </path>
+                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 12v3l2 2">
+                            </path>
+                        </svg>
+                        <span class="nav-link-text font-semibold text-lg">Schedule Slots</span>
+                    </a>
+                @endif
+                @if (Auth::check() && Auth::user()->isAdmin())
+                    <div class="sidebar-section mt-6 relative group">
+
+                        <!-- Expanded -->
+                        <div x-show="!sidebarCollapsed"
+                            class="px-4 py-3 text-md rounded-md bg-blue font-semibold text-text-gray">
+                            TEMPLATES
+                        </div>
+
+                        <!-- Collapsed -->
+                        <div x-show="sidebarCollapsed"
+                            class="flex items-center justify-center py-3 rounded-md bg-blue cursor-pointer">
+
+                            <svg class="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
+                                    d="M9 12h6m-6 4h6m2 5H7a2 2 0 01-2-2V5a2 2 0 012-2h6l5 5v11a2 2 0 01-2 2z" />
+                            </svg>
+
+                        </div>
+
+                        <!-- Tooltip -->
+                        {{--
+    <div x-show="sidebarCollapsed" class="sidebar-section-tooltip">
+        TEMPLATES
+    </div>
+    --}}
+
+                    </div>
+
+                    <a href="{{ route('admin.predefined-messages.index') }}"
+                        class="nav-link flex items-center px-4 py-3 rounded-lg mb-1 {{ request()->routeIs('admin.predefined-messages.*') ? 'active' : '' }}"
+                        x-bind:title="sidebarCollapsed ? 'Predefined Messages' : ''">
+                        <svg class="w-5 h-5 mr-3 flex-shrink-0" fill="none" stroke="currentColor"
+                            viewBox="0 0 24 24" xmlns="http://www.w3.org/2000/svg">
+                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
+                                d="M7 8h10M7 12h4m1 8l-5-5h11.5a2.5 2.5 0 002.5-2.5V7.5a2.5 2.5 0 00-2.5-2.5H5.5A2.5 2.5 0 003 7.5v7.008A2.492 2.492 0 005.5 17H7z">
+                            </path>
+                        </svg>
+                        <span class="nav-link-text font-semibold text-lg">Predefined Messages</span>
+                    </a>
+
+                    <a href="{{ route('admin.document-types.index') }}"
+                        class="nav-link flex items-center px-4 py-3 rounded-lg mb-1 {{ request()->routeIs('admin.document-types.*') ? 'active' : '' }}"
+                        x-bind:title="sidebarCollapsed ? 'Document Types' : ''">
+                        <svg class="w-5 h-5 mr-3 flex-shrink-0" fill="none" stroke="currentColor"
+                            viewBox="0 0 24 24" xmlns="http://www.w3.org/2000/svg">
+                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
+                                d="M9 12h6m-6 4h6m2 5H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z">
+                            </path>
+                        </svg>
+                        <span class="nav-link-text font-semibold text-lg">Document Types</span>
+                    </a>
+                @endif
+                @if (Auth::check() && Auth::user()->isAdmin())
+                    <div class="sidebar-section mt-6 relative group">
+
+                        <!-- Expanded -->
+                        <div x-show="!sidebarCollapsed"
+                            class="px-4 py-3 text-md rounded-md bg-blue font-semibold text-text-gray">
+                            OTHER OPTIONS
+                        </div>
+
+                        <!-- Collapsed -->
+                        <div x-show="sidebarCollapsed"
+                            class="flex items-center justify-center py-3 rounded-md bg-blue cursor-pointer">
+
+                            <svg class="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
+                                    d="M12 8v8m-4-4h8m7 0a11 11 0 11-22 0 11 11 0 0122 0z" />
+                            </svg>
+
+                        </div>
+
+                        <!-- Tooltip -->
+                        {{--
+    <div x-show="sidebarCollapsed" class="sidebar-section-tooltip">
+        OTHER OPTIONS
+    </div>
+    --}}
+
+                    </div>
+
+                    <a href="{{ route('admin.testimonials.index') }}"
+                        class="nav-link flex items-center px-4 py-3 rounded-lg mb-1 {{ request()->routeIs('admin.testimonials.*') ? 'active' : '' }}"
+                        x-bind:title="sidebarCollapsed ? 'Testimonials' : ''">
+
+                        <svg class="w-5 h-5 mr-3 flex-shrink-0" fill="none" stroke="currentColor"
+                            viewBox="0 0 24 24">
+
+                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
+                                d="M7 8h10M7 12h6m-6 4h10M5 3h14a2 2 0 012 2v14l-4-3H5a2 2 0 01-2-2V5a2 2 0 012-2z">
+                            </path>
+                        </svg>
+
+                        <span class="nav-link-text font-semibold text-lg">
+                            Testimonials
+                        </span>
+                    </a>
+
+                    <a href="{{ route('admin.website-links.index') }}"
+                        class="nav-link flex items-center px-4 py-3 rounded-lg mb-1 {{ request()->routeIs('admin.website-links.*') ? 'active' : '' }}"
+                        x-bind:title="sidebarCollapsed ? 'Website Links' : ''">
+
+                        <svg class="w-5 h-5 mr-3 flex-shrink-0" fill="none" stroke="currentColor"
+                            viewBox="0 0 24 24">
+
+                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M10 13a5 5 0 007.54.54l3-3a5 5 0 00-7.07-7.07l-1.72 1.71
+               M14 11a5 5 0 00-7.54-.54l-3 3a5 5 0 007.07 7.07l1.71-1.71">
+                            </path>
+                        </svg>
+
+                        <span class="nav-link-text font-semibold text-lg">
+                            Website Links
+                        </span>
+                    </a>
+
+                    <a href="{{ route('admin.site-options') }}"
+                        class="nav-link flex items-center px-4 py-3 rounded-lg mb-1 {{ request()->routeIs('admin.site-options*') ? 'active' : '' }}"
+                        x-bind:title="sidebarCollapsed ? 'Site Options' : ''">
+                        <svg class="w-5 h-5 mr-3 flex-shrink-0 feather feather-settings" fill="none"
+                            stroke="currentColor" viewBox="0 0 24 24" stroke-width="2" stroke-linecap="round"
+                            stroke-linejoin="round">
+                            <circle cx="12" cy="12" r="3"></circle>
+                            <path
+                                d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 0 1 0 2.83 2 2 0 0 1-2.83 0l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-2 2 2 2 0 0 1-2-2v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 0 1-2.83 0 2 2 0 0 1 0-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1-2-2 2 2 0 0 1 2-2h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 0 1 0-2.83 2 2 0 0 1 2.83 0l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 2-2 2 2 0 0 1 2 2v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 0 1 2.83 0 2 2 0 0 1 0 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 2 2 2 2 0 0 1-2 2h-.09a1.65 1.65 0 0 0-1.51 1z">
+                            </path>
+                        </svg>
+                        <span class="nav-link-text font-semibold text-lg">Site Options</span>
+                    </a>
+
+                    {{-- Staff Management Section --}}
+                    {{-- @if (Auth::check() && Auth::user()->isAdmin()) --}}
+                    <a href="{{ route('admin.users.index') }}"
+                        class="nav-link flex items-center px-4 py-3 rounded-lg mb-1 {{ request()->routeIs('admin.users.*') ? 'active' : '' }}"
+                        x-bind:title="sidebarCollapsed ? 'Staff Members' : ''">
+                        <svg class="w-5 h-5 mr-3 flex-shrink-0" fill="none" stroke="currentColor"
+                            viewBox="0 0 24 24">
+                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
+                                d="M12 4.354a4 4 0 110 5.292M15 21H3v-1a6 6 0 0112 0v1zm0 0h6v-1a6 6 0 00-9-5.197M13 7a4 4 0 11-8 0 4 4 0 018 0z">
+                            </path>
+                        </svg>
+                        <span class="nav-link-text font-semibold text-lg">Staff Members</span>
+                    </a>
+                    {{-- @endif --}}
                 @endif
 
 

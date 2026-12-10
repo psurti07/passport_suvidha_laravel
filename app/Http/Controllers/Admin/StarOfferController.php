@@ -5,6 +5,7 @@ namespace App\Http\Controllers\Admin;
 use App\Http\Controllers\Controller;
 use Illuminate\Http\Request;
 use App\Models\OfferOrder;
+use Illuminate\Support\Str;
 use Yajra\DataTables\Facades\DataTables;
 
 class StarOfferController extends Controller
@@ -48,6 +49,10 @@ class StarOfferController extends Controller
 
             ->addIndexColumn()
 
+            ->editColumn('full_name', function ($row) {
+                return Str::title(strtolower($row->full_name));
+            })
+
             ->addColumn('is_customer', function ($row) {
                 return $row->is_customer ? '1' : '0';
             })
@@ -68,9 +73,9 @@ class StarOfferController extends Controller
 
             ->editColumn('is_customer', function ($row) {
                 if ($row->is_customer == '1') {
-                    return '<span class="inline-flex px-2 py-0.5 rounded text-xs bg-green-100 text-green-800">Customer</span>';
+                    return '<span class="inline-flex px-3 py-1 font-bold rounded text-xs bg-green-100 text-green-800">Customer</span>';
                 } else {
-                    return '<span class="inline-flex px-2 py-0.5 rounded text-xs bg-red-100 text-red-800">Lead</span>';
+                    return '<span class="inline-flex px-3 py-1 font-bold rounded text-xs bg-red-100 text-red-800">Lead</span>';
                 }
             })
 

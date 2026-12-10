@@ -24,15 +24,14 @@ class DndController extends Controller
         $query = Customer::with('service')->select([
             'id',
             'service_id',
-            'first_name',
-            'last_name',
+            'full_name',
             'mobile_number',
             'is_dnd',
-            'created_at'
+            'updated_at'
         ])->where('is_dnd', 1);
 
         if ($request->from_date && $request->to_date) {
-            $query->whereBetween('created_at', [
+            $query->whereBetween('updated_at', [
                 $from . ' 00:00:00',
                 $to . ' 23:59:59'
             ]);
@@ -51,11 +50,11 @@ class DndController extends Controller
             })
 
             ->addColumn('customer_name', function ($row) {
-                return $row->first_name . ' ' . $row->last_name;
+                return $row->full_name;
             })
 
-            ->editColumn('created_at', function ($row) {
-                return $row->created_at->format('d M Y, h:i A');
+            ->editColumn('updated_at', function ($row) {
+                return $row->updated_at->format('d M Y, h:i A');
             })
 
             ->filterColumn('service_name', function ($query, $keyword) {
@@ -66,8 +65,7 @@ class DndController extends Controller
 
             ->filterColumn('customer_name', function ($query, $keyword) {
                 $query->where(function ($q) use ($keyword) {
-                    $q->where('first_name', 'like', "%{$keyword}%")
-                        ->orWhere('last_name', 'like', "%{$keyword}%");
+                    $q->where('full_name', 'like', "%{$keyword}%");
                 });
             })
 
@@ -78,15 +76,15 @@ class DndController extends Controller
                         ' . csrf_field() . '
                         ' . method_field('DELETE') . '
                         <button type="button" 
-                            onclick="confirmDelete(\'' . $row->first_name . ' Customer\', this.form)"
-                            class="text-red-600 hover:text-red-900" 
+                            onclick="confirmDelete(\'' . $row->full_name . ' Customer\', this.form)"
+                            class="group inline-flex items-center justify-center h-9 w-9 rounded-lg border border-red-200 bg-red-50 text-red-600 hover:bg-red-100 hover:border-red-600 transition-all duration-200 shadow-sm" 
                             title="Delete">
                             <svg xmlns="http://www.w3.org/2000/svg" class="h-5 w-5"
-                                viewBox="0 0 20 20" fill="currentColor">
-                                <path fill-rule="evenodd"
-                                    d="M9 2a1 1 0 00-.894.553L7.382 4H4a1 1 0 000 2v10a2 2 0 002 2h8a2 2 0 002-2V6a1 1 0 100-2h-3.382l-.724-1.447A1 1 0 0011 2H9zM7 8a1 1 0 012 0v6a1 1 0 11-2 0V8zm5-1a1 1 0 00-1 1v6a1 1 0 102 0V8a1 1 0 00-1-1z"
-                                    clip-rule="evenodd" />
-                            </svg>
+                                    fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                                    <path stroke-linecap="round" stroke-linejoin="round"
+                                        stroke-width="2"
+                                        d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16" />
+                                </svg>
                         </button>
                     </form>
                 ';
@@ -115,8 +113,7 @@ class DndController extends Controller
 
                 $rowNumber++;
 
-                // Skip header
-                if ($rowNumber == 1) {
+                if ($rowNumber == 1) { // Skip header
                     continue;
                 }
 

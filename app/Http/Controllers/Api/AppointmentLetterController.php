@@ -28,7 +28,7 @@ class AppointmentLetterController extends Controller
                 ->paginate(10);
         } else {
             // Get all appointment letters if no customer_id is provided
-            $appointmentLetters = AppointmentLetter::with(['customer:id,first_name,last_name', 'uploader:id,name'])
+            $appointmentLetters = AppointmentLetter::with(['customer:id,full_name', 'uploader:id,name'])
                 ->latest()
                 ->paginate(10);
         }
@@ -92,7 +92,7 @@ class AppointmentLetterController extends Controller
      */
     public function show($id)
     {
-        $appointmentLetter = AppointmentLetter::with(['customer:id,first_name,last_name', 'uploader:id,name'])
+        $appointmentLetter = AppointmentLetter::with(['customer:id,full_name', 'uploader:id,name'])
             ->findOrFail($id);
 
         return response()->json([
@@ -298,5 +298,47 @@ class AppointmentLetterController extends Controller
         $fileName = basename($appointmentLetter->file_path);
 
         return response()->download($fullPath, $fileName);
+    }
+
+    public function preview()
+    {
+        $customer = auth()->user();
+
+        if (!$customer) {
+            return response()->json([
+                'success' => false,
+                'message' => 'Unauthorized access'
+            ], 404);
+        }
+
+        $appointmentLetter = AppointmentLetter::where('customer_id', $customer->id)
+            ->latest()
+            ->first();
+
+        if (!$appointmentLetter) {
+            return response()->json([
+                'success' => false,
+                'message' => 'No appointment letter found'
+            ], Response::HTTP_NOT_FOUND);
+        }
+
+        // check file exists
+        if (!Storage::disk('public')->exists($appointmentLetter->file_path)) {
+            return response()->json([
+                'success' => false,
+                'message' => 'File not found'
+            ], Response::HTTP_NOT_FOUND);
+        }
+
+        $fullPath = storage_path('app/public/' . $appointmentLetter->file_path);
+
+        // detect mime type
+        $mimeType = mime_content_type($fullPath);
+
+        // preview in browser
+        return response()->file($fullPath, [
+            'Content-Type' => $mimeType,
+            'Content-Disposition' => 'inline; filename="' . basename($fullPath) . '"'
+        ]);
     }
 }
