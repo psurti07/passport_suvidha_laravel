@@ -21,6 +21,7 @@ class AppointmentReminderCommand extends Command
     public function handle()
     {
         $now = now(config('app.timezone'));
+        $currentTime = $now->format('H:i');
 
         $cronjobs = [
             'appointment' => [
@@ -33,6 +34,25 @@ class AppointmentReminderCommand extends Command
                 1 => ['16:00'],
             ],
         ];
+
+        // Check whether this is a scheduled time
+        $isScheduledTime = false;
+
+        foreach ($cronjobs as $daySchedules) {
+            foreach ($daySchedules as $times) {
+                if (in_array($currentTime, $times, true)) {
+                    $isScheduledTime = true;
+                    break 2;
+                }
+            }
+        }
+
+        if (!$isScheduledTime) {
+            $this->info("No appointment reminder scheduled at {$currentTime}.");
+            return self::SUCCESS;
+        }
+
+        $this->info("Appointment reminder started at {$currentTime}.");
 
         $normalStatuses = [
             'appointment_scheduled',
@@ -64,16 +84,20 @@ class AppointmentReminderCommand extends Command
 
                 foreach ($times as $time) {
 
-                    $scheduled = $now->copy()
-                        ->startOfDay()
-                        ->setTimeFromTimeString($time);
+                    // $scheduled = $now->copy()
+                    //     ->startOfDay()
+                    //     ->setTimeFromTimeString($time);
 
-                    $windowEnd = $scheduled->copy()->addMinutes(15);
+                    // $windowEnd = $scheduled->copy()->addMinutes(15);
 
-                    if (
-                        !$now->greaterThanOrEqualTo($scheduled) ||
-                        !$now->lessThan($windowEnd)
-                    ) {
+                    // if (
+                    //     !$now->greaterThanOrEqualTo($scheduled) ||
+                    //     !$now->lessThan($windowEnd)
+                    // ) {
+                    //     continue;
+                    // }
+
+                    if ($now->format('H:i') !== $time) {
                         continue;
                     }
 
