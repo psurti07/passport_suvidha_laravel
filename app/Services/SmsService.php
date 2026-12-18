@@ -112,11 +112,11 @@ class SmsService
                     'sms' => $message,
                 ]);
 
-            Log::info('Bulk SMS Sent', [
-                'mobiles' => $mobileList,
-                'message' => $message,
-                'response' => $response->body(),
-            ]);
+            // Log::info('Bulk SMS Sent', [
+            //     'mobiles' => $mobileList,
+            //     'message' => $message,
+            //     'response' => $response->body(),
+            // ]);
 
             return [
                 'success' => $response->successful(),
