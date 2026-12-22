@@ -223,7 +223,9 @@ class InteraktService
             );
         } else if ($templateType === 'details_verification') {
 
-            $reference = basename(parse_url($documentUrl, PHP_URL_PATH));
+            $reference = rawurldecode(
+                basename(parse_url($documentUrl, PHP_URL_PATH))
+            );
 
             $yesUrl = 'details-verification?status=yes&reference='
                 . urlencode($reference);
