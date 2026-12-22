@@ -8,6 +8,7 @@ use App\Http\Controllers\Api\AppointmentLetterController;
 use App\Http\Controllers\Api\ApplicationProgressController;
 use App\Http\Controllers\Api\ContactController;
 use App\Http\Controllers\Api\CustomerController;
+use App\Http\Controllers\Api\DetailsVerificationController;
 use App\Http\Controllers\Api\FinalDetailController;
 use App\Http\Controllers\Api\HealthController;
 use App\Http\Controllers\Api\InvoiceController;
@@ -99,6 +100,7 @@ Route::middleware('auth:sanctum')->get(
 Route::get('/application-progress/status', [ApplicationProgressController::class, 'getApplicationProgress']);
 
 Route::get('/application-progress/file/{encryptedId}', [ApplicationProgressController::class, 'file'])->where('encryptedId', '.+');
+Route::post('/details-verification/respond',[DetailsVerificationController::class,'respond'])->middleware('throttle:10,1');
 
 Route::post('/public/support/tickets', [SupportTicketController::class, 'storePublic']);
 Route::get('/services/passport', [ServiceController::class, 'passportServices']);

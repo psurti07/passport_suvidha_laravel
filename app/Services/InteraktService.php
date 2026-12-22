@@ -222,7 +222,25 @@ class InteraktService
                 '{"0":' . json_encode([$documentUrl]) . '}'
             );
         } else if ($templateType === 'details_verification') {
-            $payload['template']['bodyValues'] = [$name, $documentUrl];
+
+            $reference = basename(parse_url($documentUrl, PHP_URL_PATH));
+
+            $yesUrl = 'details-verification?status=yes&reference='
+                . urlencode($reference);
+
+            $noUrl = 'details-verification?status=no&reference='
+                . urlencode($reference);
+
+            $payload['template']['bodyValues'] = [
+                $name,
+                $documentUrl,
+            ];
+
+            $payload['template']['buttonValues'] = json_decode(
+                '{"0":' . json_encode([$yesUrl]) .
+                    ',"1":' . json_encode([$noUrl]) .
+                    '}'
+            );
         } else if ($templateType === 'regional_appointment') {
             $payload['template']['bodyValues'] = [$documentUrl];
         }
