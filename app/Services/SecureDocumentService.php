@@ -59,6 +59,13 @@ class SecureDocumentService
      */
     public function decryptToken(string $encryptedToken): ?array
     {
+        if (filter_var($encryptedToken, FILTER_VALIDATE_URL)) {
+            $encryptedToken = basename(
+                parse_url($encryptedToken, PHP_URL_PATH)
+            );
+        }
+        // Decode URL-encoded encrypted token
+        $encryptedToken = urldecode($encryptedToken);
         try {
             $decrypted = Crypt::decryptString($encryptedToken);
 

@@ -199,6 +199,10 @@ class DetailsVerificationReminderCommand extends Command
                 continue;
             }
 
+            if ($finalDetail->status !== 'pending') {
+                continue;
+            }
+
             if (!$documentService->fileExists($finalDetail)) {
 
                 $responses[] = [
