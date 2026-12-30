@@ -1812,6 +1812,22 @@ scrollToActive()" x-cloak>
                         </span>
                     </a>
 
+                    <a href="{{ route('admin.pricing.index') }}"
+                        class="nav-link flex items-center px-4 py-3 rounded-lg mb-1 {{ request()->routeIs('admin.pricing.*') ? 'active' : '' }}"
+                        x-bind:title="sidebarCollapsed ? 'Pricing' : ''">
+
+                        <svg class="w-5 h-5 mr-3 flex-shrink-0" fill="none" stroke="currentColor"
+                            viewBox="0 0 24 24" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+
+                            <rect x="2" y="5" width="20" height="14" rx="2"></rect>
+                            <path d="M2 10h20"></path>
+                            <path d="M6 15h2"></path>
+                            <path d="M12 15h4"></path>
+                        </svg>
+
+                        <span class="nav-link-text font-semibold text-lg">Pricing</span>
+                    </a>
+
                     <a href="{{ route('admin.site-options') }}"
                         class="nav-link flex items-center px-4 py-3 rounded-lg mb-1 {{ request()->routeIs('admin.site-options*') ? 'active' : '' }}"
                         x-bind:title="sidebarCollapsed ? 'Site Options' : ''">

@@ -35,6 +35,7 @@ use App\Http\Controllers\Admin\ContactController;
 use App\Http\Controllers\Admin\RefundController;
 use App\Http\Controllers\Admin\PassportAccountController;
 use App\Http\Controllers\Admin\PayuLogsController;
+use App\Http\Controllers\Admin\PricingController;
 use App\Http\Controllers\Admin\TodayProcessStepController;
 use App\Http\Controllers\Admin\WebsiteLinkController;
 use App\Http\Controllers\Admin\WhatsAppMessageController;
@@ -268,10 +269,7 @@ Route::middleware(['auth', 'admin'])->prefix('admin')->name('admin.')->group(fun
     Route::get('/refund', [RefundController::class, 'index'])->name('refund.index');
     Route::get('/refund/data', [RefundController::class, 'data'])
         ->name('refund.data');
-    Route::get(
-        '/refunds/{refund_id}/download',
-        [RefundController::class, 'downloadRefund']
-    )->name('refunds.download');
+    Route::get('/refunds/{refund_id}/download', [RefundController::class, 'downloadRefund'])->name('refunds.download');
 
     // Wesite Links 
     Route::get('/website-links', [WebsiteLinkController::class, 'index'])->name('website-links.index');
@@ -288,4 +286,11 @@ Route::middleware(['auth', 'admin'])->prefix('admin')->name('admin.')->group(fun
     Route::get('/testimonials/{testimonial}/edit', [TestimonialController::class, 'edit'])->name('testimonials.edit');
     Route::put('/testimonials/{testimonial}/update', [TestimonialController::class, 'update'])->name('testimonials.update');
     Route::delete('/testimonials/{testimonial}/delete', [TestimonialController::class, 'destroy'])->name('testimonials.destroy');
+
+    // Pricing Routes
+    Route::get('/pricing', [PricingController::class, 'index'])->name('pricing.index');
+    Route::get('/pricing/data', [PricingController::class, 'data'])->name('pricing.data');
+    Route::get('/pricing/{id}/edit', [PricingController::class, 'edit'])->name('pricing.edit');
+    Route::put('/pricing/{id}', [PricingController::class, 'update'])->name('pricing.update');
+    Route::post('/pricing/bulk-update', [PricingController::class, 'bulkUpdate'])->name('pricing.bulk-update');
 });
