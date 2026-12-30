@@ -42,3 +42,29 @@ function confirmWhatsAppSend() {
         },
     });
 }
+
+function confirmBulkPricingUpdate() {
+    const form = document.getElementById("bulkPricingForm");
+
+    Swal.fire({
+        title: "Are you sure?",
+        text: "You are about to update pricing for ALL services. The same service charges and GST will be applied to every service.",
+        icon: "warning",
+        showCancelButton: true,
+        confirmButtonColor: "#16a34a",
+        cancelButtonColor: "#6b7280",
+        confirmButtonText: "Yes, update all!",
+        cancelButtonText: "Cancel",
+
+        customClass: {
+            popup: "rounded-lg shadow-lg",
+            title: "text-lg font-semibold text-gray-800",
+            confirmButton: "px-4 py-2 bg-green-600 text-white rounded-md mx-1",
+            cancelButton: "px-4 py-2 bg-gray-300 text-gray-800 rounded-md mx-1",
+        },
+    }).then((result) => {
+        if (result.isConfirmed) {
+            form.submit();
+        }
+    });
+}
