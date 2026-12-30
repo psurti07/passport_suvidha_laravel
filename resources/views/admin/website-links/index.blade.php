@@ -207,6 +207,7 @@
 @endsection
 
 @push('scripts')
+    <script src="{{ asset('js/confirm-actions.js') }}"></script>
     <script>
         $(function() {
             let editingId = null;
