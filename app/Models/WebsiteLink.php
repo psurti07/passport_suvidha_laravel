@@ -10,6 +10,7 @@ class WebsiteLink extends Model
     use HasFactory;
     protected $fillable = [
         'link_type',
+        'platform',
         'title',
         'link',
         'short_link',

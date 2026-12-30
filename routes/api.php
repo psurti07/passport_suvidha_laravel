@@ -22,6 +22,7 @@ use App\Http\Controllers\Api\SiteOptionController;
 use App\Http\Controllers\Api\MetaKeywordsController;
 use App\Http\Controllers\Api\SchedualSlotController;
 use App\Http\Controllers\Api\TestimonialController;
+use App\Http\Controllers\Api\WebsiteLinkController;
 use Illuminate\Support\Facades\Http;
 use Illuminate\Support\Facades\Log;
 
@@ -100,7 +101,7 @@ Route::middleware('auth:sanctum')->get(
 Route::get('/application-progress/status', [ApplicationProgressController::class, 'getApplicationProgress']);
 
 Route::get('/application-progress/file/{encryptedId}', [ApplicationProgressController::class, 'file'])->where('encryptedId', '.+');
-Route::post('/details-verification/respond',[DetailsVerificationController::class,'respond'])->middleware('throttle:10,1');
+Route::post('/details-verification/respond', [DetailsVerificationController::class, 'respond'])->middleware('throttle:10,1');
 
 Route::post('/public/support/tickets', [SupportTicketController::class, 'storePublic']);
 Route::get('/services/passport', [ServiceController::class, 'passportServices']);
@@ -149,6 +150,9 @@ Route::get('/decrypt', [SchedualSlotController::class, 'decryptId']);
 
 // Fb code setup 
 Route::get('/fb-pixel', [SiteOptionController::class, 'getFbPixel']);
+
+// Social media url dynamic
+Route::get('/social-links', [WebsiteLinkController::class, 'index']);
 
 // Testimonial Routes
 Route::get('/testimonials/images', [TestimonialController::class, 'images'])->name('api.testimonials.images');

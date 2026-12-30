@@ -38,6 +38,8 @@
                                     </th>
                                     <th class="px-4 py-3 text-left text-xs font-semibold text-gray-600 uppercase">Title</th>
                                     <th class="px-4 py-3 text-left text-xs font-semibold text-gray-600 uppercase">Type</th>
+                                    <th class="px-4 py-3 text-left text-xs font-semibold text-gray-600 uppercase">Platform
+                                    </th>
                                     <th class="px-4 py-3 text-left text-xs font-semibold text-gray-600 uppercase">Short Link
                                     </th>
                                     <th class="px-4 py-3 text-left text-xs font-semibold text-gray-600 uppercase">Link</th>
@@ -104,6 +106,29 @@
                                     <span class="text-sm text-gray-700">Social Media</span>
                                 </label>
                             </div>
+                        </div>
+
+                        {{-- Social Media Platform --}}
+                        <div id="platformField" class="hidden">
+                            <label for="platform" class="block text-sm font-semibold text-gray-700 mb-2">
+                                Social Media Platform <span class="text-red-500">*</span>
+                            </label>
+
+                            <select name="platform" id="platform"
+                                class="w-full border border-gray-300 rounded-lg
+        px-4 py-3 text-sm bg-white text-gray-700
+        focus:outline-none focus:ring-2 focus:ring-blue-500
+        focus:border-blue-500 transition duration-200">
+
+                                <option value="">Select Social Media Platform</option>
+                                <option value="facebook">Facebook</option>
+                                <option value="instagram">Instagram</option>
+                                <option value="x">X (Twitter)</option>
+                                <option value="linkedin">LinkedIn</option>
+                                <option value="youtube">YouTube</option>
+                                <option value="pinterest">Pinterest</option>
+                                <option value="other">Other</option>
+                            </select>
                         </div>
 
                         {{-- Title --}}
@@ -204,6 +229,25 @@
             const $form = $('#websiteLinkForm');
             const $saveButton = $('#saveWebsiteLink');
 
+            // Show or hide platform field based on selected link type.
+            function togglePlatformField() {
+                const linkType = $('input[name="link_type"]:checked').val();
+
+                if (linkType === 'social_media') {
+                    $('#platformField').removeClass('hidden');
+                    $('#platform').prop('required', true);
+                } else {
+                    $('#platformField').addClass('hidden');
+                    $('#platform').prop('required', false).val('');
+                }
+            }
+
+            // Listen for link type changes.
+            $('input[name="link_type"]').on('change', togglePlatformField);
+
+            // Initial visibility.
+            togglePlatformField();
+
             function showMessage(message, type = 'success') {
                 $('#pageMessage')
                     .removeClass('hidden bg-green-50 text-green-700 bg-red-50 text-red-700')
@@ -236,6 +280,9 @@
 
                 $('input[name="link_type"][value="website"]').prop('checked', true);
                 $('#status').val('active');
+                $('#platform').val('');
+
+                togglePlatformField();
 
                 $form.find('input, select, textarea').prop('disabled', false);
                 $saveButton.removeClass('hidden').prop('disabled', false).text('Save');
@@ -299,10 +346,15 @@
                         data: 'title',
                         name: 'title'
                     },
-
                     {
                         data: 'link_type_badge',
                         name: 'link_type',
+                        orderable: false,
+                        searchable: false
+                    },
+                    {
+                        data: 'platform_badge',
+                        name: 'platform',
                         orderable: false,
                         searchable: false
                     },
@@ -445,6 +497,9 @@
                         $('input[name="link_type"][value="' + item.link_type + '"]')
                             .prop('checked', true);
 
+                        togglePlatformField();
+
+                        $('#platform').val(item.platform || '');
                         $('#title').val(item.title);
                         $('#link').val(item.link);
                         $('#short_link_display').val(item.short_link);
