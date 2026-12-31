@@ -16,7 +16,7 @@ use App\Models\RazorpayLog;
 use Illuminate\Support\Facades\DB;
 use Yajra\DataTables\Facades\DataTables;
 use Barryvdh\DomPDF\Facade\Pdf;
-
+use Carbon\Carbon;
 use Throwable;
 
 
@@ -252,59 +252,55 @@ class RefundController extends Controller
     //     }
     // }
 
+
     public function store(Request $request)
     {
-        $request->validate([
+        $validated = $request->validate([
             'invoice_id' => 'required|exists:invoices,id',
             'payment_id' => 'required|string|max:256',
             'remark' => 'required|string|max:255',
+            'refund_date' => 'required|date|before_or_equal:today',
         ]);
 
         try {
             $invoice = Invoice::with([
                 'order',
                 'customer',
-            ])->findOrFail($request->invoice_id);
+            ])->findOrFail($validated['invoice_id']);
 
-            // if (!$invoice) {
-            //     return back()->with('error', 'Order not found for this invoice');
-            // }
+            $paymentId = $invoice->order?->payment_id;
 
-            $paymentId = $invoice->order->payment_id;
             if (!$paymentId) {
-                return back()->with('error', 'Payment ID not found for this order.');
+                return response()->json([
+                    'message' => 'Payment ID not found for this order.',
+                ], 422);
             }
 
-            if ($paymentId !== $request->payment_id) {
-                return back()->with('error', 'Invalid payment ID.');
+            if ($paymentId !== $validated['payment_id']) {
+                return response()->json([
+                    'message' => 'Invalid payment ID.',
+                ], 422);
             }
 
             $refundAmount = (float) $invoice->total_amount;
 
-
             if ($refundAmount <= 0) {
-                return back()->with('error', 'Invalid refund amount.');
+                return response()->json([
+                    'message' => 'Invalid refund amount.',
+                ], 422);
             }
 
-            $existingRefund = Refund::where(
-                'invoice_id',
-                $invoice->id
-            )
-                ->whereIn('status', [
-                    'pending',
-                    'processed'
-                ])
+            $existingRefund = Refund::where('invoice_id', $invoice->id)
+                ->whereIn('status', ['pending', 'processed'])
                 ->first();
 
-
             if ($existingRefund) {
-                return back()->with('error', 'Refund already exists for this invoice.');
+                return response()->json([
+                    'message' => 'Refund already exists for this invoice.',
+                ], 422);
             }
 
-            $refundNo =
-                'REF-' .
-                now()->format('YmdHis') .
-                '-' .
+            $refundNo = 'REF-' . now()->format('YmdHis') . '-' .
                 strtoupper(Str::random(6));
 
             DB::transaction(function () use (
@@ -312,7 +308,7 @@ class RefundController extends Controller
                 $paymentId,
                 $refundAmount,
                 $refundNo,
-                $request
+                $validated
             ) {
                 Refund::create([
                     'customer_id' => $invoice->customer_id,
@@ -322,24 +318,14 @@ class RefundController extends Controller
                     'refund_no' => $refundNo,
                     'amount' => $refundAmount,
                     'status' => 'processed',
-                    'remark' => $request->remark,
-                    'refunded_at' => now(),
+                    'remark' => $validated['remark'],
+                    'refunded_at' => Carbon::parse($validated['refund_date'])
+                        ->setTimeFrom(now()),
                 ]);
-
-                // $status = ApplicationStatus::where('slug', 'refunded')->first();
-
-                // ApplicationProgress::create([
-                //     'customer_id' => $invoice->customer_id,
-                //     'status_id' => $status->id,
-                //     'status_date' => now(),
-                //     'remark' => 'Application cancelled due to refund.',
-                //     'remarked_by' => auth()->id(),
-                // ]);
 
                 $invoice->delete();
 
                 Customer::where('id', $invoice->customer_id)->update([
-                    // 'registration_step' => $status->step,
                     'is_active' => 0,
                 ]);
 
@@ -348,10 +334,10 @@ class RefundController extends Controller
                 ]);
             });
 
-            return back()->with(
-                'success',
-                'Refund initiated successfully.'
-            );
+            return response()->json([
+                'success' => true,
+                'message' => 'Refund processed successfully.',
+            ]);
         } catch (Throwable $e) {
 
             Log::error('Refund failed', [
@@ -360,10 +346,11 @@ class RefundController extends Controller
                 'message' => $e->getMessage(),
                 'file' => $e->getFile(),
                 'line' => $e->getLine(),
-                'trace' => $e->getTraceAsString(),
             ]);
 
-            return back()->with('error', 'Refund failed.');
+            return response()->json([
+                'message' => 'Refund failed. Please try again.',
+            ], 500);
         }
     }
     public function data(Request $request)
