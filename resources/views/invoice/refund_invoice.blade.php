@@ -339,8 +339,7 @@
 
                 <strong>Refund Date :</strong>
 
-                {{ $refund->refunded_at ? \Carbon\Carbon::parse($refund->refunded_at)->format('d-m-Y H:i') : date('d-m-Y H:i') }}
-
+                {{ $refund->refunded_at ? \Carbon\Carbon::parse($refund->refunded_at)->format('d-m-Y') : date('d-m-Y') }}
                 <br />
 
                 <strong>Refund Amount :</strong>

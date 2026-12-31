@@ -128,6 +128,7 @@
                 <input type="hidden" id="refund_invoice_id" name="invoice_id">
 
                 <div class="space-y-5 px-6 py-5">
+                    {{-- <div id="refundFormMessage" class="hidden mt-4 rounded-lg px-4 py-3 text-sm"></div> --}}
 
                     <div>
                         <label class="mb-1 block text-sm font-medium text-gray-700">
@@ -136,6 +137,17 @@
 
                         <input type="text" id="payment_id" name="payment_id"
                             class="w-full rounded-lg border border-gray-300 bg-gray-100 px-3 py-2.5 text-sm text-gray-600 cursor-not-allowed">
+                        <p class="payment_id_error mt-1 text-sm text-red-600"></p>
+                    </div>
+
+                    <div>
+                        <label for="refund_date" class="mb-1 block text-sm font-medium text-gray-700">
+                            Refund Date
+                        </label>
+
+                        <input type="date" id="refund_date" name="refund_date" required
+                            class="w-full rounded-lg border border-gray-300 px-3 py-2.5 text-sm focus:border-orange-500 focus:ring-2 focus:ring-orange-200">
+                        <p class="refund_date_error mt-1 text-sm text-red-600"></p>
                     </div>
 
                     <div>
@@ -145,6 +157,7 @@
 
                         <textarea id="refund_remark" name="remark" rows="4" required placeholder="Enter reason for refund..."
                             class="w-full rounded-lg border border-gray-300 px-3 py-2.5 text-sm focus:border-orange-500 focus:ring-2 focus:ring-orange-200"></textarea>
+                        <p class="remark_error mt-1 text-sm text-red-600"></p>
                     </div>
 
                 </div>
@@ -155,8 +168,12 @@
                         Cancel
                     </button>
 
-                    <button type="submit" id="refundSubmitButton"
+                    {{-- <button type="submit" id="refundSubmitButton"
                         onclick="this.disabled=true; this.innerText='Processing...'; this.classList.add('opacity-50','cursor-not-allowed'); this.form.submit();"
+                        class="rounded-lg bg-purple-600 px-5 py-2.5 text-sm font-medium text-white hover:bg-purple-700 disabled:cursor-not-allowed disabled:opacity-50">
+                        Refund
+                    </button> --}}
+                    <button type="submit" id="refundSubmitButton"
                         class="rounded-lg bg-purple-600 px-5 py-2.5 text-sm font-medium text-white hover:bg-purple-700 disabled:cursor-not-allowed disabled:opacity-50">
                         Refund
                     </button>
@@ -170,11 +187,48 @@
 
 @push('scripts')
     <script>
+        function clearRefundErrors() {
+            $('#refundFormMessage')
+                .addClass('hidden')
+                .removeClass('bg-red-100 text-red-700 bg-green-100 text-green-700')
+                .text('');
+
+            $('.payment_id_error, .refund_date_error, .remark_error').text('');
+
+            $('#refundForm input, #refundForm textarea').removeClass('border-red-500');
+        }
+
+        function showRefundMessage(message, type = 'error') {
+            const box = $('#refundFormMessage');
+
+            box.removeClass('hidden bg-red-100 text-red-700 bg-green-100 text-green-700');
+
+            if (type === 'success') {
+                box.addClass('bg-green-100 text-green-700');
+            } else {
+                box.addClass('bg-red-100 text-red-700');
+            }
+
+            box.text(message);
+        }
+
         function openRefundModal(invoiceId, paymentId, amount) {
+
+            $('#refundForm')[0].reset();
+            clearRefundErrors();
 
             $('#refund_invoice_id').val(invoiceId);
             $('#payment_id').val(paymentId);
-            $('#refund_remark').val('');
+
+            // Default refund date to today's local date
+            const today = new Date();
+            const localDate = [
+                today.getFullYear(),
+                String(today.getMonth() + 1).padStart(2, '0'),
+                String(today.getDate()).padStart(2, '0')
+            ].join('-');
+
+            $('#refund_date').val(localDate);
 
             $('#refundModal')
                 .removeClass('hidden')
@@ -188,7 +242,9 @@
                 .addClass('hidden');
 
             $('#refundForm')[0].reset();
+            clearRefundErrors();
         }
+
         $(function() {
 
             let table = $('#invoice-table').DataTable({
@@ -294,6 +350,81 @@
 
             $('#filter').click(function() {
                 table.draw();
+            });
+
+            $('#refundForm').on('submit', function(e) {
+
+                e.preventDefault();
+
+                clearRefundErrors();
+
+                const form = $(this);
+                const submitButton = $('#refundSubmitButton');
+
+                submitButton.prop('disabled', true).text('Processing...');
+
+                $.ajax({
+                    url: form.attr('action'),
+                    type: 'POST',
+                    headers: {
+                        'Accept': 'application/json'
+                    },
+                    data: form.serialize(),
+                    dataType: 'json',
+
+                    success: function(data) {
+
+                        if (data.status || data.success) {
+                            closeRefundModal();
+
+                            table.ajax.reload(null, false);
+
+                            showToast(
+                                data.message || 'Refund processed successfully.',
+                                'success'
+                            );
+                        } else {
+                            showToast(
+                                data.message || 'Failed to process refund.',
+                                'error'
+                            );
+                        }
+                    },
+
+                    error: function(xhr) {
+
+                        if (xhr.status === 422) {
+                            const response = xhr.responseJSON;
+
+                            if (response.errors) {
+                                $.each(response.errors, function(field, messages) {
+                                    $('.' + field + '_error').text(messages[0]);
+
+                                    $('[name="' + field + '"]')
+                                        .addClass('border-red-500');
+                                });
+
+                                showToast('Please correct the validation errors.', 'error');
+                            } else {
+                                showToast(
+                                    response.message || 'Validation failed.',
+                                    'error'
+                                );
+                            }
+
+                        } else {
+                            showToast(
+                                xhr.responseJSON?.message ||
+                                'Something went wrong. Please try again.',
+                                'error'
+                            );
+                        }
+                    },
+
+                    complete: function() {
+                        submitButton.prop('disabled', false).text('Refund');
+                    }
+                });
             });
 
         });
